@@ -8,14 +8,16 @@ from rest_framework import serializers
 from pathlib import Path
 from django.conf import settings
 from weasyprint import HTML
+from inventario.models import Activo
 
-from .models import ActaEntrega, ActaEscaneo
+from .models import ActaEntrega, ActaEntregaActivo, ActaEscaneo
 
 TEMPLATE_POR_TIPO = {
     'entrega': 'actas/acta_pdf.html',
     'devolucion': 'actas/acta_devolucion_pdf.html',
     'traslado': 'actas/acta_traslado_pdf.html',
 }
+MAX_ACTIVOS_POR_ACTA = 50
 
 def generar_pdf_acta(acta):
     logo_path = Path(settings.BASE_DIR) / 'static' / 'logovyv.png'
@@ -34,6 +36,11 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
     tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
     escaneos_count = serializers.SerializerMethodField()
     pdf = serializers.SerializerMethodField()
+    activos = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Activo.objects.all(),
+        write_only=True, required=False,
+    )
+    activos_detalle = serializers.SerializerMethodField()
 
     class Meta:
         model = ActaEntrega
@@ -42,6 +49,8 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
             'activo',
             'activo_nombre',
             'activo_codigo',
+            'activos',
+            'activos_detalle',
             'persona',
             'persona_nombre',
             'custodia',
@@ -67,10 +76,53 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
             return None
         return reverse('acta-pdf', kwargs={'pk': obj.pk})
 
+    def get_activos_detalle(self, obj):
+        return [
+            {
+                'id': activo.id,
+                'codigo_interno': activo.codigo_interno,
+                'etiqueta_origen': activo.etiqueta_origen,
+                'nombre': activo.nombre,
+                'categoria': activo.categoria.nombre,
+                'marca': activo.marca,
+                'modelo': activo.modelo,
+                'numero_serie': activo.numero_serie,
+            }
+            for activo in obj.activos_documento
+        ]
+
     def validate(self, attrs):
         from usuarios.alcance import validar_acceso
+        from inventario.models import Activo
+        from custodia.models import Custodia
 
         validar_acceso(self.context['request'].user, attrs['activo'], attrs['persona'])
+        activos = attrs.get('activos') or [attrs['activo']]
+        ids = [activo.pk for activo in activos]
+        if len(activos) > MAX_ACTIVOS_POR_ACTA:
+            raise serializers.ValidationError({'activos': [f'Un acta puede incluir como máximo {MAX_ACTIVOS_POR_ACTA} activos.']})
+        if len(ids) != len(set(ids)):
+            raise serializers.ValidationError({'activos': ['No repitas el mismo activo.']})
+        if attrs['activo'].pk not in ids:
+            raise serializers.ValidationError({'activos': ['La lista debe incluir el activo de esta custodia.']})
+        tipo = attrs.get('tipo', getattr(self.instance, 'tipo', None))
+        if len(activos) > 1 and tipo != ActaEntrega.Tipo.ENTREGA:
+            raise serializers.ValidationError({'activos': ['Solo se pueden agrupar varios activos en un acta de entrega.']})
+
+        errores_activos = []
+        for activo in activos:
+            validar_acceso(self.context['request'].user, activo, attrs['persona'])
+            if activo.pk != attrs['activo'].pk and activo.estado != Activo.Estado.ACTIVO:
+                errores_activos.append(f'{activo.codigo_interno}: solo se pueden entregar activos en estado Activo.')
+            if activo.pk != attrs['activo'].pk:
+                custodia_activa = Custodia.objects.filter(activo=activo, fecha_fin__isnull=True)
+                if activo.categoria.requiere_custodio_unico and custodia_activa.exists():
+                    errores_activos.append(f'{activo.codigo_interno}: ya tiene una custodia activa.')
+                elif custodia_activa.filter(persona=attrs['persona']).exists():
+                    errores_activos.append(f'{activo.codigo_interno}: ya está asignado a esta persona.')
+        if errores_activos:
+            raise serializers.ValidationError({'activos': errores_activos})
+
         custodia = attrs.get('custodia')
         if custodia and (
             custodia.activo_id != attrs['activo'].id
@@ -79,7 +131,6 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {'custodia': 'La custodia no corresponde al activo y la persona indicados.'}
             )
-        tipo = attrs.get('tipo', getattr(self.instance, 'tipo', None))
         if tipo in (ActaEntrega.Tipo.ENTREGA, ActaEntrega.Tipo.TRASLADO):
             if not (attrs.get('entregado_por_nombre') or '').strip():
                 raise serializers.ValidationError({'entregado_por_nombre': 'Indica quién entrega el activo.'})
@@ -93,8 +144,67 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        from inventario.models import Activo
+        from personas.models import Persona
+        from custodia.models import Custodia
+        from custodia.serializers import CustodiaSerializer
+
         validated_data['generado_por'] = self.context['request'].user
+        activos = validated_data.pop('activos', None) or [validated_data['activo']]
+        # El mismo orden de bloqueo en todas las solicitudes reduce el riesgo de
+        # que dos entregas simultáneas se bloqueen entre sí.
+        bloqueados = list(
+            Activo.objects.select_for_update().filter(pk__in=[a.pk for a in activos]).order_by('pk')
+        )
+        if len(bloqueados) != len(activos):
+            raise serializers.ValidationError({'activos': ['Uno o más activos ya no están disponibles.']})
+        if len(activos) > 1:
+            persona = Persona.objects.select_for_update().get(pk=validated_data['persona'].pk)
+            por_id = {activo.pk: activo for activo in bloqueados}
+            activos = [por_id[activo.pk] for activo in activos]
+            if any(activo.estado != Activo.Estado.ACTIVO for activo in activos):
+                raise serializers.ValidationError({'activos': ['Un activo dejó de estar disponible para entrega. Actualiza la lista e inténtalo de nuevo.']})
+            if any(activo.empresa_id != persona.empresa_id for activo in activos):
+                raise serializers.ValidationError({'persona': ['La persona y todos los activos deben pertenecer a la misma empresa.']})
+            custodia_principal = validated_data.get('custodia')
+            if not custodia_principal:
+                raise serializers.ValidationError({'custodia': ['La custodia principal es necesaria para agrupar la entrega.']})
+            try:
+                custodia_principal = Custodia.objects.select_for_update().get(pk=custodia_principal.pk)
+            except Custodia.DoesNotExist:
+                raise serializers.ValidationError({'custodia': ['La custodia principal ya no existe.']})
+            if (
+                custodia_principal.fecha_fin is not None
+                or custodia_principal.activo_id != activos[0].pk
+                or custodia_principal.persona_id != persona.pk
+            ):
+                raise serializers.ValidationError({'custodia': ['La custodia principal debe seguir activa y corresponder a la persona y al primer activo.']})
+            validated_data['persona'] = persona
+            validated_data['activo'] = activos[0]
+            validated_data['custodia'] = custodia_principal
+
         instance = super().create(validated_data)
+        custodia_principal = validated_data.get('custodia')
+        ActaEntregaActivo.objects.create(
+            acta=instance, activo=instance.activo, custodia=custodia_principal, orden=0,
+        )
+        for orden, activo in enumerate((a for a in activos if a.pk != instance.activo_id), start=1):
+            custodia_serializer = CustodiaSerializer(
+                data={
+                    'activo': str(activo.pk),
+                    'persona': str(instance.persona_id),
+                    'area': None,
+                    'fecha_inicio': instance.fecha,
+                    'fecha_fin': None,
+                    'tipo': 'principal',
+                },
+                context=self.context,
+            )
+            custodia_serializer.is_valid(raise_exception=True)
+            custodia_extra = custodia_serializer.save()
+            ActaEntregaActivo.objects.create(
+                acta=instance, activo=activo, custodia=custodia_extra, orden=orden,
+            )
         generar_pdf_acta(instance)
         return instance
 

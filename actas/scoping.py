@@ -20,7 +20,11 @@ def actas_visibles(user, queryset):
     if ve_todo_en_sus_empresas(user):
         return queryset
 
-    q = Q(generado_por=user) | Q(activo__creado_por=user)
+    q = Q(generado_por=user) | Q(activo__creado_por=user) | Q(activos_vinculados__activo__creado_por=user)
     if user.area_id:
-        q |= Q(persona__area_id=user.area_id) | Q(activo__area_creador_id=user.area_id)
+        q |= (
+            Q(persona__area_id=user.area_id)
+            | Q(activo__area_creador_id=user.area_id)
+            | Q(activos_vinculados__activo__area_creador_id=user.area_id)
+        )
     return queryset.filter(q).distinct()

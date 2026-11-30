@@ -16,6 +16,8 @@ const NOMBRES_CAMPO: Record<string, string> = {
   area: 'Área',
   documento: 'Documento',
   archivos: 'Archivos',
+  activos: 'Activos',
+  custodia: 'Custodia',
   motivo: 'Motivo',
 }
 

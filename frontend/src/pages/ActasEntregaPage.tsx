@@ -57,7 +57,8 @@ export default function ActasEntregaPage() {
   const actasFiltradas = actas.filter(
     (a) =>
       (filtro === 'todas' || (filtro === 'pendientes' ? a.escaneos_count === 0 : a.escaneos_count > 0)) &&
-      (coincide(a.activo_nombre, busqueda) ||
+      (a.activos_detalle.some((activo) => coincide(activo.nombre, busqueda) || coincide(activo.codigo_interno, busqueda) || coincide(activo.etiqueta_origen, busqueda)) ||
+        coincide(a.activo_nombre, busqueda) ||
         coincide(a.activo_codigo, busqueda) ||
         coincide(a.persona_nombre, busqueda)),
   )
@@ -132,10 +133,21 @@ export default function ActasEntregaPage() {
             {actasFiltradas.map((acta) => (
               <TableRow key={acta.id}>
                 <TableCell className="py-2 text-sm">
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {acta.activo_codigo}
-                  </span>{' '}
-                  {acta.activo_nombre}
+                  <div className="flex flex-col gap-1">
+                    {acta.activos_detalle.map((activo) => (
+                      <span key={activo.id}>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {activo.etiqueta_origen || activo.codigo_interno}
+                        </span>{' '}
+                        {activo.nombre}
+                      </span>
+                    ))}
+                    {acta.activos_detalle.length > 1 && (
+                      <Badge variant="outline" className="w-fit text-[10px]">
+                        {acta.activos_detalle.length} activos en esta acta
+                      </Badge>
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell className="py-2 text-sm font-medium">{acta.persona_nombre}</TableCell>
                 <TableCell className="py-2">

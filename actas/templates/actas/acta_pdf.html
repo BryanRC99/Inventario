@@ -233,6 +233,35 @@
     padding: 2px 6px;
   }
 
+  .activos-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .activos-tabla th,
+  .activos-tabla td {
+    padding: 7px 6px;
+    border: 1px solid #d1d5db;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .activos-tabla th {
+    background: #f3f4f6;
+    color: #374151;
+    font-size: 7.5px;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .activos-tabla td { font-size: 8px; }
+  .activos-tabla .codigo { width: 16%; font-family: monospace; }
+  .activos-tabla .equipo { width: 24%; font-weight: 700; }
+  .activos-tabla .categoria { width: 16%; }
+  .activos-tabla .marca-modelo { width: 22%; }
+  .activos-tabla .serie { width: 22%; }
+
 
   /* =========================================================
      CUSTODIO
@@ -434,7 +463,7 @@
     {% else %}
       transferencia
     {% endif %}
-    del equipo identificado en la presente acta a
+    de los bienes identificados en la presente acta a
     <strong>{{ acta.persona.nombre_completo }}</strong>,
     quien recibe el bien y asume su custodia conforme a las condiciones
     registradas en este documento.
@@ -453,69 +482,34 @@
       <div class="seccion-numero">01</div>
 
       <div class="seccion-titulo-texto">
-        Equipo / Activo
+      Activos entregados ({{ acta.activos_documento|length }})
       </div>
 
     </div>
 
 
-    <div class="activo">
-
-      <div class="activo-principal">
-
-        <div class="activo-label">
-          Bien asignado
-        </div>
-
-        <div class="activo-nombre">
-          {{ acta.activo.nombre }}
-        </div>
-
-        <div class="activo-codigo">
-          Código interno:
-          <strong>{{ acta.activo.codigo_interno }}</strong>
-        </div>
-
-      </div>
-
-
-      <div class="activo-datos">
-
-        <table class="datos">
-
-          <tr>
-            <td class="label">Categoría</td>
-            <td class="valor">
-              {{ acta.activo.categoria.nombre }}
-            </td>
-          </tr>
-
-          <tr>
-            <td class="label">Marca</td>
-            <td class="valor">
-              {{ acta.activo.marca|default:"—" }}
-            </td>
-          </tr>
-
-          <tr>
-            <td class="label">Modelo</td>
-            <td class="valor">
-              {{ acta.activo.modelo|default:"—" }}
-            </td>
-          </tr>
-
-          <tr>
-            <td class="label">Número de serie</td>
-            <td class="valor">
-              {{ acta.activo.numero_serie|default:"—" }}
-            </td>
-          </tr>
-
-        </table>
-
-      </div>
-
-    </div>
+    <table class="activos-tabla">
+      <thead>
+        <tr>
+          <th class="codigo">Código</th>
+          <th class="equipo">Activo</th>
+          <th class="categoria">Categoría</th>
+          <th class="marca-modelo">Marca / Modelo</th>
+          <th class="serie">Número de serie</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for activo in acta.activos_documento %}
+        <tr>
+          <td class="codigo">{{ activo.codigo_interno }}</td>
+          <td class="equipo">{{ activo.nombre }}</td>
+          <td class="categoria">{{ activo.categoria.nombre }}</td>
+          <td class="marca-modelo">{{ activo.marca|default:"—" }}{% if activo.modelo %} / {{ activo.modelo }}{% endif %}</td>
+          <td class="serie">{{ activo.numero_serie|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
 
   </div>
 
@@ -619,7 +613,7 @@
     </div>
 
     <p class="responsabilidad-texto">
-      El receptor declara haber recibido el bien descrito en esta acta
+      El receptor declara haber recibido los bienes descritos en esta acta
       y asume su custodia, uso adecuado y conservación mientras permanezca
       bajo su responsabilidad. Se compromete a informar cualquier pérdida,
       daño o deterioro y a devolverlo cuando corresponda.

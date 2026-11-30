@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils.functional import cached_property
 
 from .almacenamiento import almacen_privado
 
@@ -53,6 +54,33 @@ class ActaEntrega(models.Model):
 
     def __str__(self):
         return f'{self.get_tipo_display()} - {self.activo.codigo_interno} - {self.persona.nombre_completo}'
+
+    @cached_property
+    def activos_documento(self):
+        vinculados = getattr(self, '_prefetched_objects_cache', {}).get('activos_vinculados')
+        if vinculados is None:
+            vinculados = self.activos_vinculados.select_related('activo__categoria').all()
+        vinculados = list(vinculados)
+        return [v.activo for v in vinculados] or [self.activo]
+
+
+class ActaEntregaActivo(models.Model):
+    """Activo incluido en un acta y custodia que respalda su asignación."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    acta = models.ForeignKey(ActaEntrega, on_delete=models.CASCADE, related_name='activos_vinculados')
+    activo = models.ForeignKey('inventario.Activo', on_delete=models.PROTECT, related_name='actas_vinculadas')
+    custodia = models.ForeignKey(
+        'custodia.Custodia', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='actas_activos',
+    )
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['orden', 'id']
+        constraints = [
+            models.UniqueConstraint(fields=['acta', 'activo'], name='acta_activo_unico'),
+        ]
 
 
 class ActaEscaneo(models.Model):

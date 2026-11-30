@@ -8,6 +8,7 @@ export interface Custodia {
   activo_nombre: string
   activo_codigo: string
   activo_ubicacion: string
+  activo_empresa: string | null
   persona: string | null
   persona_nombre: string | null
   area: string | null

@@ -3,7 +3,7 @@ import uuid
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
-from django.db.models import Count, OuterRef, Subquery
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -42,11 +42,19 @@ class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
                          mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = ActaEntregaSerializer
     permission_classes = [PermisoPorRol]
-    filterset_fields = ['activo', 'persona', 'tipo', 'custodia']
+    filterset_fields = ['activo', 'persona', 'tipo']
 
     def get_queryset(self):
-        base = ActaEntrega.objects.select_related('activo', 'persona')
-        return actas_visibles(self.request.user, base).annotate(escaneos_count=_conteo_escaneos())
+        base = ActaEntrega.objects.select_related('activo', 'persona').prefetch_related(
+            'activos_vinculados__activo__categoria'
+        )
+        queryset = actas_visibles(self.request.user, base).annotate(escaneos_count=_conteo_escaneos())
+        custodia_id = self.request.query_params.get('custodia')
+        if custodia_id:
+            queryset = queryset.filter(
+                Q(custodia_id=custodia_id) | Q(activos_vinculados__custodia_id=custodia_id)
+            ).distinct()
+        return queryset
 
     @action(detail=True, methods=['get'], url_path='pdf')
     def pdf(self, request, pk=None):

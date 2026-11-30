@@ -8,6 +8,16 @@ export interface ActaEntrega {
   activo: string
   activo_nombre: string
   activo_codigo: string
+  activos_detalle: {
+    id: string
+    codigo_interno: string
+    etiqueta_origen: string
+    nombre: string
+    categoria: string
+    marca: string
+    modelo: string
+    numero_serie: string
+  }[]
   persona: string
   persona_nombre: string
   custodia: string | null
@@ -44,6 +54,7 @@ export const ESCANEO_TIPOS_ACEPTADOS = ['application/pdf', 'image/jpeg', 'image/
 
 export type ActaEntregaInput = {
   activo: string
+  activos: string[]
   persona: string
   custodia: string | null
   fecha: string

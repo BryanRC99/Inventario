@@ -24,9 +24,10 @@ interface CustodiaDetailDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   custodia: Custodia | null
+  onActaCreada?: () => Promise<void> | void
 }
 
-export function CustodiaDetailDialog({ open, onOpenChange, custodia }: CustodiaDetailDialogProps) {
+export function CustodiaDetailDialog({ open, onOpenChange, custodia, onActaCreada }: CustodiaDetailDialogProps) {
   const [actas, setActas] = useState<ActaEntrega[]>([])
   const [loading, setLoading] = useState(true)
   const [nuevaActaOpen, setNuevaActaOpen] = useState(false)
@@ -139,10 +140,12 @@ export function CustodiaDetailDialog({ open, onOpenChange, custodia }: CustodiaD
           activoCodigo={custodia.activo_codigo}
           personaId={custodia.persona}
           personaNombre={custodia.persona_nombre!}
+          personaEmpresaId={custodia.activo_empresa}
           custodiaId={custodia.id}
           onSubmit={async (payload: ActaEntregaInput) => {
             await crearActa(payload)
             await cargarActas()
+            await onActaCreada?.()
           }}
           onSkip={() => setNuevaActaOpen(false)}
         />

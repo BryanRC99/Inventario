@@ -288,6 +288,7 @@ export default function CustodiasPage() {
         open={!!custodiaDetalle}
         onOpenChange={(open) => !open && setCustodiaDetalle(null)}
         custodia={custodiaDetalle}
+        onActaCreada={cargarTodo}
       />
 
       {custodiaParaActa && (
@@ -299,11 +300,14 @@ export default function CustodiasPage() {
           activoCodigo={custodiaParaActa.activo_codigo}
           personaId={custodiaParaActa.persona!}
           personaNombre={custodiaParaActa.persona_nombre!}
+          personaEmpresaId={personas.find((p) => p.id === custodiaParaActa.persona)?.empresa ?? null}
           custodiaId={custodiaParaActa.id}
+          custodias={custodias}
           onSubmit={async (payload) => {
             const acta = await crearActa(payload)
             toast.success('Acta generada')
             if (acta.pdf) void abrirPdfActa(acta.id)
+            await cargarTodo()
           }}
           onSkip={() => setCustodiaParaActa(null)}
         />
