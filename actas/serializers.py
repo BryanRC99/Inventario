@@ -9,6 +9,7 @@ from pathlib import Path
 from django.conf import settings
 from weasyprint import HTML
 from inventario.models import Activo
+from usuarios.alcance import es_admin
 
 from .models import ActaEntrega, ActaEntregaActivo, ActaEscaneo
 
@@ -35,6 +36,7 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
     persona_nombre = serializers.CharField(source='persona.nombre_completo', read_only=True)
     tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
     escaneos_count = serializers.SerializerMethodField()
+    puede_eliminar = serializers.SerializerMethodField()
     pdf = serializers.SerializerMethodField()
     activos = serializers.PrimaryKeyRelatedField(
         many=True, queryset=Activo.objects.all(),
@@ -63,6 +65,7 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
             'observaciones',
             'generado_por',
             'escaneos_count',
+            'puede_eliminar',
         ]
         read_only_fields = ['pdf', 'generado_por']
 
@@ -70,6 +73,15 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
         # El listado ya trae el conteo calculado en una sola consulta (ver la vista).
         n = getattr(obj, 'escaneos_count', None)
         return n if n is not None else obj.escaneos.filter(eliminado=False).count()
+
+    def get_puede_eliminar(self, obj):
+        request = self.context.get('request')
+        if not request or not es_admin(request.user):
+            return False
+        total = getattr(obj, 'escaneos_total', None)
+        if total is None:
+            total = obj.escaneos.count()
+        return total == 0
 
     def get_pdf(self, obj):
         if not obj.pdf:

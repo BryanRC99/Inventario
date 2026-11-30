@@ -15,6 +15,7 @@ interface ConfirmDeleteDialogProps {
   titulo: string
   descripcion: string
   onConfirm: () => void
+  confirmando?: boolean
 }
 
 export function ConfirmDeleteDialog({
@@ -23,6 +24,7 @@ export function ConfirmDeleteDialog({
   titulo,
   descripcion,
   onConfirm,
+  confirmando = false,
 }: ConfirmDeleteDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -37,9 +39,10 @@ export function ConfirmDeleteDialog({
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
+            disabled={confirmando}
             className="bg-destructive text-white hover:bg-destructive/90"
           >
-            Eliminar
+            {confirmando ? 'Eliminando...' : 'Eliminar'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

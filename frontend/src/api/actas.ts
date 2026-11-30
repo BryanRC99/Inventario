@@ -31,6 +31,7 @@ export interface ActaEntrega {
   generado_por: string | null
   /** Cantidad de escaneos activos (copia firmada y digitalizada). 0 = pendiente de escaneo. */
   escaneos_count: number
+  puede_eliminar: boolean
 }
 
 export interface ActaEscaneo {
@@ -78,6 +79,10 @@ export async function listarActas(): Promise<ActaEntrega[]> {
 export async function crearActa(payload: ActaEntregaInput): Promise<ActaEntrega> {
   const { data } = await api.post('/actas/actas/', payload)
   return data
+}
+
+export async function eliminarActa(actaId: string): Promise<void> {
+  await api.delete(`/actas/actas/${actaId}/`)
 }
 
 /** Obtiene el PDF autenticado y lo abre sin exponer una URL pública de media. */

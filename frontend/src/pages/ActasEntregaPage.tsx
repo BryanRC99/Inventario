@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { FileText } from 'lucide-react'
+import { FileText, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
-import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
+import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,8 +14,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { abrirPdfActa, listarActas, type ActaEntrega, type TipoActa } from '@/api/actas'
+import { abrirPdfActa, eliminarActa, listarActas, type ActaEntrega, type TipoActa } from '@/api/actas'
 import { BotonEscaneos } from '@/components/boton-escaneos'
+import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { SearchInput } from '@/components/search-input'
 import { coincide } from '@/lib/normalizar-texto'
 
@@ -35,6 +37,8 @@ export default function ActasEntregaPage() {
   const [loading, setLoading] = useState(true)
   const [errorCarga, setErrorCarga] = useState<ErrorCargaTipo | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [actaAEliminar, setActaAEliminar] = useState<ActaEntrega | null>(null)
+  const [eliminando, setEliminando] = useState(false)
 
   const cargar = () => {
     setLoading(true)
@@ -51,6 +55,21 @@ export default function ActasEntregaPage() {
 
   const actualizarConteo = (actaId: string, cantidad: number) =>
     setActas((prev) => prev.map((a) => (a.id === actaId ? { ...a, escaneos_count: cantidad } : a)))
+
+  const confirmarEliminacion = async () => {
+    if (!actaAEliminar) return
+    setEliminando(true)
+    try {
+      await eliminarActa(actaAEliminar.id)
+      setActas((prev) => prev.filter((acta) => acta.id !== actaAEliminar.id))
+      toast.success('Acta eliminada. Las custodias de los activos se conservaron.')
+      setActaAEliminar(null)
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo eliminar el acta.'))
+    } finally {
+      setEliminando(false)
+    }
+  }
 
   const pendientes = useMemo(() => actas.filter((a) => a.escaneos_count === 0).length, [actas])
 
@@ -186,12 +205,37 @@ export default function ActasEntregaPage() {
                     </Button>
                   )}
                   <BotonEscaneos acta={acta} compacto onConteo={actualizarConteo} />
+                  {acta.puede_eliminar && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-destructive hover:text-destructive"
+                      title="Eliminar acta sin respaldo"
+                      aria-label={`Eliminar acta de ${acta.persona_nombre}`}
+                      onClick={() => setActaAEliminar(acta)}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
+
+      <ConfirmDeleteDialog
+        open={!!actaAEliminar}
+        onOpenChange={(open) => {
+          if (!open && !eliminando) setActaAEliminar(null)
+        }}
+        titulo="Eliminar acta sin respaldo"
+        descripcion={actaAEliminar
+          ? `Se eliminará el acta ${actaAEliminar.id.slice(0, 8)} de ${actaAEliminar.persona_nombre} y su PDF generado. Las custodias de los activos no se modificarán.`
+          : ''}
+        onConfirm={() => void confirmarEliminacion()}
+        confirmando={eliminando}
+      />
     </div>
   )
 }

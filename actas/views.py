@@ -1,4 +1,5 @@
 import uuid
+import logging
 
 from django.conf import settings
 from django.core.files.storage import default_storage
@@ -24,6 +25,7 @@ from .scoping import actas_visibles
 from .serializers import ActaEntregaSerializer, ActaEscaneoSerializer
 
 ID_ESCANEO = r'(?P<escaneo_id>[0-9a-fA-F-]{32,36})'
+logger = logging.getLogger(__name__)
 
 
 def _conteo_escaneos():
@@ -39,7 +41,8 @@ def _conteo_escaneos():
 
 
 class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
-                         mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+                         mixins.RetrieveModelMixin, mixins.DestroyModelMixin,
+                         viewsets.GenericViewSet):
     serializer_class = ActaEntregaSerializer
     permission_classes = [PermisoPorRol]
     filterset_fields = ['activo', 'persona', 'tipo']
@@ -48,13 +51,65 @@ class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
         base = ActaEntrega.objects.select_related('activo', 'persona').prefetch_related(
             'activos_vinculados__activo__categoria'
         )
-        queryset = actas_visibles(self.request.user, base).annotate(escaneos_count=_conteo_escaneos())
+        queryset = actas_visibles(self.request.user, base).annotate(
+            escaneos_count=_conteo_escaneos(),
+            escaneos_total=Count('escaneos', distinct=True),
+        )
         custodia_id = self.request.query_params.get('custodia')
         if custodia_id:
             queryset = queryset.filter(
                 Q(custodia_id=custodia_id) | Q(activos_vinculados__custodia_id=custodia_id)
             ).distinct()
         return queryset
+
+    def destroy(self, request, *args, **kwargs):
+        if not es_admin(request.user):
+            raise PermissionDenied('Solo un administrador puede eliminar actas.')
+
+        with transaction.atomic():
+            acta_visible = self.get_object()
+            try:
+                # Usa una consulta sin joins para que FOR UPDATE solo bloquee la
+                # fila del acta; la visibilidad se comprobó con get_object().
+                acta = ActaEntrega.objects.select_for_update().get(pk=acta_visible.pk)
+            except ActaEntrega.DoesNotExist:
+                raise NotFound('El acta no existe o ya fue eliminada.')
+
+            # Se cuentan también los escaneos borrados lógicamente: hubo un respaldo
+            # asociado y ese historial no debe desaparecer al borrar el acta.
+            if acta.escaneos.exists():
+                return Response(
+                    {'detail': 'No se puede eliminar esta acta porque tiene o tuvo un respaldo escaneado.'},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            acta_id = acta.pk
+            descripcion = str(acta)[:255]
+            archivo = acta.pdf.name if acta.pdf else None
+            almacen = acta.pdf.storage if acta.pdf else None
+            if archivo and not almacen.exists(archivo):
+                almacen = default_storage
+
+            acta.delete()
+            registrar_auditoria(
+                accion='eliminar',
+                modelo='ActaEntrega',
+                objeto_id=acta_id,
+                objeto_repr=descripcion,
+                usuario=request.user,
+            )
+
+            if archivo and almacen:
+                transaction.on_commit(lambda: self._eliminar_pdf(almacen, archivo))
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @staticmethod
+    def _eliminar_pdf(almacen, nombre):
+        try:
+            almacen.delete(nombre)
+        except Exception:
+            logger.exception('No se pudo eliminar el PDF privado del acta %s', nombre)
 
     @action(detail=True, methods=['get'], url_path='pdf')
     def pdf(self, request, pk=None):
@@ -131,7 +186,10 @@ class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
         escritos, creados = [], []
         try:
             with transaction.atomic():
-                ActaEntrega.objects.select_for_update().get(pk=acta.pk)
+                try:
+                    ActaEntrega.objects.select_for_update().get(pk=acta.pk)
+                except ActaEntrega.DoesNotExist:
+                    raise NotFound('El acta ya fue eliminada.')
                 activos = acta.escaneos.filter(eliminado=False)
                 if activos.count() + len(validos) > maximo:
                     raise ValidationError({'archivos': [
