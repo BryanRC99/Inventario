@@ -222,32 +222,33 @@ export function ActaEmergenteDialog({ open, onOpenChange, empresas, empresaInici
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto">
-        <form onSubmit={guardar}>
-          <DialogHeader>
+      <DialogContent className="flex max-h-[94dvh] w-[96vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[96vw] xl:max-w-6xl">
+        <form onSubmit={guardar} className="flex min-h-0 w-full flex-col">
+          <DialogHeader className="shrink-0 border-b px-6 py-4 pr-14">
             <DialogTitle>{acta ? 'Editar acta' : 'Nueva acta'}</DialogTitle>
             <DialogDescription>
               Este registro es independiente de custodias y movimientos. El PDF conserva la cabecera y el número habituales.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 py-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-6 py-4">
             {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-[1fr_1.5fr_1fr]">
               <div className="grid gap-2">
                 <Label>Operación</Label>
-                <Select value={tipo} onValueChange={(value) => setTipo(value as TipoActaEmergente)}>
-                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <Select value={tipo} onValueChange={(value) => value && setTipo(value as TipoActaEmergente)}>
+                  <SelectTrigger className="w-full min-w-0"><SelectValue>{tipoLabel}</SelectValue></SelectTrigger>
                   <SelectContent>{TIPOS.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="grid gap-2">
                 <Label>Empresa</Label>
                 <Select value={empresa || undefined} onValueChange={(value) => {
-                  setEmpresa(value ?? '')
+                  if (!value) return
+                  setEmpresa(value)
                   setActivos((items) => items.filter((item) => !item.activo_id))
                 }}>
-                  <SelectTrigger className="w-full"><SelectValue placeholder="Selecciona empresa" /></SelectTrigger>
+                  <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Selecciona empresa">{empresas.find((item) => item.id === empresa)?.nombre}</SelectValue></SelectTrigger>
                   <SelectContent>{empresas.map((item) => <SelectItem key={item.id} value={item.id}>{item.nombre}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -336,7 +337,7 @@ export function ActaEmergenteDialog({ open, onOpenChange, empresas, empresaInici
             <p className="text-xs text-muted-foreground">Operación: {tipoLabel}. Esta acta no asigna, da de baja ni mueve activos.</p>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="shrink-0 border-t px-6 py-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={guardando || !empresa || activos.length === 0}>{guardando ? 'Guardando...' : acta ? 'Guardar cambios' : 'Generar acta'}</Button>
           </DialogFooter>
