@@ -249,7 +249,10 @@ class ActivoViewSet(viewsets.ModelViewSet):
 
         activo = self.get_object()
         tamano = request.query_params.get('tamano', 'normal')
-        pdf_bytes = generar_pdf_etiqueta(activo, tamano=tamano)
+        codigo = request.query_params.get('codigo', 'origen')
+        if codigo not in ('origen', 'interno'):
+            return Response({'detail': 'El código debe ser "origen" o "interno".'}, status=status.HTTP_400_BAD_REQUEST)
+        pdf_bytes = generar_pdf_etiqueta(activo, tamano=tamano, codigo=codigo)
 
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = f'inline; filename="etiqueta_{activo.codigo_interno}.pdf"'
@@ -263,6 +266,10 @@ class ActivoViewSet(viewsets.ModelViewSet):
 
         ids = request.data.get('ids', [])
         tamano = request.data.get('tamano', 'normal')
+        codigo = request.data.get('codigo', 'origen')
+
+        if codigo not in ('origen', 'interno'):
+            return Response({'detail': 'El código debe ser "origen" o "interno".'}, status=status.HTTP_400_BAD_REQUEST)
 
         if not ids:
             return Response({'detail': 'Debes seleccionar al menos un activo.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -272,7 +279,7 @@ class ActivoViewSet(viewsets.ModelViewSet):
         if not activos.exists():
             return Response({'detail': 'No se encontraron activos válidos.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        pdf_bytes = generar_pdf_etiquetas_lote(list(activos), tamano=tamano)
+        pdf_bytes = generar_pdf_etiquetas_lote(list(activos), tamano=tamano, codigo=codigo)
 
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = 'inline; filename="etiquetas.pdf"'

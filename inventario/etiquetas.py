@@ -42,25 +42,39 @@ def _logo_uri_para_empresa(empresa):
     return ruta_default.as_uri() if ruta_default.exists() else None
 
 
-def generar_pdf_etiqueta(activo, tamano='normal'):
-    qr_base64 = generar_qr_base64(activo.codigo_etiqueta)
+def obtener_codigo_etiqueta(activo, codigo='origen'):
+    """Devuelve el código elegido; si falta el de origen, usa el código interno."""
+    if codigo == 'interno':
+        return activo.codigo_interno
+    return activo.etiqueta_origen or activo.codigo_interno
+
+
+def generar_pdf_etiqueta(activo, tamano='normal', codigo='origen'):
+    codigo_mostrado = obtener_codigo_etiqueta(activo, codigo)
+    qr_base64 = generar_qr_base64(codigo_mostrado)
     template = 'inventario/etiqueta_pdf.html' if tamano == 'normal' else 'inventario/etiqueta_pequena_pdf.html'
 
     html_string = render_to_string(
         template,
-        {'activo': activo, 'qr_base64': qr_base64, 'logo_uri': _logo_uri_para_empresa(activo.empresa)},
+        {
+            'activo': activo,
+            'codigo_etiqueta': codigo_mostrado,
+            'qr_base64': qr_base64,
+            'logo_uri': _logo_uri_para_empresa(activo.empresa),
+        },
     )
     return HTML(string=html_string, base_url=str(settings.BASE_DIR)).write_pdf()
 
 
-def generar_pdf_etiquetas_lote(activos, tamano='normal'):
+def generar_pdf_etiquetas_lote(activos, tamano='normal', codigo='origen'):
     # Cada activo puede ser de una empresa distinta (si Admin selecciona
     # varios de distintas compañías), así que el logo se resuelve por
     # cada uno individualmente, no uno solo para todo el lote.
     items = [
         {
             'activo': a,
-            'qr_base64': generar_qr_base64(a.codigo_etiqueta),
+            'codigo_etiqueta': obtener_codigo_etiqueta(a, codigo),
+            'qr_base64': generar_qr_base64(obtener_codigo_etiqueta(a, codigo)),
             'logo_uri': _logo_uri_para_empresa(a.empresa),
         }
         for a in activos

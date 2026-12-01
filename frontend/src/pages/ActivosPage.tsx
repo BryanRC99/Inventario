@@ -230,11 +230,11 @@ export default function ActivosPage() {
     setTamanoDialogOpen(true)
   }
 
-  const handleGenerarEtiqueta = async (tamano: 'normal' | 'pequena') => {
+  const handleGenerarEtiqueta = async (tamano: 'normal' | 'pequena', codigo: 'origen' | 'interno') => {
     try {
       const blob = activoParaEtiqueta
-        ? await obtenerEtiquetaPdf(activoParaEtiqueta.id, tamano)
-        : await obtenerEtiquetasLotePdf(Array.from(seleccionados), tamano)
+        ? await obtenerEtiquetaPdf(activoParaEtiqueta.id, tamano, codigo)
+        : await obtenerEtiquetasLotePdf(Array.from(seleccionados), tamano, codigo)
       const url = URL.createObjectURL(blob)
       window.open(url, '_blank')
       if (!activoParaEtiqueta) setSeleccionados(new Set())

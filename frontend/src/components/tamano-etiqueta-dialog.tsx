@@ -15,17 +15,18 @@ interface TamanoEtiquetaDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   cantidad: number
-  onConfirm: (tamano: 'normal' | 'pequena') => Promise<void>
+  onConfirm: (tamano: 'normal' | 'pequena', codigo: 'origen' | 'interno') => Promise<void>
 }
 
 export function TamanoEtiquetaDialog({ open, onOpenChange, cantidad, onConfirm }: TamanoEtiquetaDialogProps) {
   const [tamano, setTamano] = useState<'normal' | 'pequena'>('normal')
+  const [codigo, setCodigo] = useState<'origen' | 'interno'>('origen')
   const [generando, setGenerando] = useState(false)
 
   const handleConfirm = async () => {
     setGenerando(true)
     try {
-      await onConfirm(tamano)
+      await onConfirm(tamano, codigo)
       onOpenChange(false)
     } finally {
       setGenerando(false)
@@ -37,7 +38,7 @@ export function TamanoEtiquetaDialog({ open, onOpenChange, cantidad, onConfirm }
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Imprimir {cantidad > 1 ? `${cantidad} etiquetas` : 'etiqueta'}</DialogTitle>
-          <DialogDescription>Elige el tamaño según el espacio disponible en el equipo.</DialogDescription>
+          <DialogDescription>Elige el tamaño y qué código aparecerá impreso y dentro del QR.</DialogDescription>
         </DialogHeader>
 
         <RadioGroup value={tamano} onValueChange={(v) => setTamano(v as 'normal' | 'pequena')} className="gap-3 py-2">
@@ -58,6 +59,26 @@ export function TamanoEtiquetaDialog({ open, onOpenChange, cantidad, onConfirm }
             </Label>
           </div>
         </RadioGroup>
+
+        <div className="grid gap-2">
+          <Label>Código de la etiqueta</Label>
+          <RadioGroup value={codigo} onValueChange={(v) => setCodigo(v as 'origen' | 'interno')} className="gap-2">
+            <div className="flex items-center gap-2 rounded-lg border p-3">
+              <RadioGroupItem value="origen" id="codigo-origen" />
+              <Label htmlFor="codigo-origen" className="flex-1 font-normal">
+                <span className="block font-medium">Etiqueta de origen</span>
+                <span className="text-xs text-muted-foreground">Si no tiene, usa el código interno.</span>
+              </Label>
+            </div>
+            <div className="flex items-center gap-2 rounded-lg border p-3">
+              <RadioGroupItem value="interno" id="codigo-interno" />
+              <Label htmlFor="codigo-interno" className="flex-1 font-normal">
+                <span className="block font-medium">Código interno</span>
+                <span className="text-xs text-muted-foreground">El código generado por el sistema.</span>
+              </Label>
+            </div>
+          </RadioGroup>
+        </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
