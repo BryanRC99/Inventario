@@ -7,6 +7,7 @@ import UbicacionesPage from './pages/UbicacionesPage'
 import PersonasPage from './pages/PersonasPage'
 import CustodiasPage from './pages/CustodiasPage'
 import ActasEntregaPage from './pages/ActasEntregaPage'
+import ActasEmergentesPage from './pages/ActasEmergentesPage'
 import MovimientosPage from './pages/MovimientosPage'
 import MantenimientosPage from './pages/MantenimientosPage'
 import ProveedoresPage from './pages/ProveedoresPage'
@@ -89,6 +90,14 @@ function App() {
           element={
             <RoleGuard rolesPermitidos={NO_CONSULTA} redirectTo="/mis-activos">
               <ActasEntregaPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/actas-emergentes"
+          element={
+            <RoleGuard rolesPermitidos={NO_CONSULTA} redirectTo="/mis-activos">
+              <ActasEmergentesPage />
             </RoleGuard>
           }
         />

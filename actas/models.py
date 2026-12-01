@@ -13,13 +13,16 @@ class ActaEntrega(models.Model):
         ENTREGA = 'entrega', 'Entrega'
         DEVOLUCION = 'devolucion', 'Devolución' 
         TRASLADO = 'traslado', 'Traslado'
+        DEVOLUCION_PROVEEDOR = 'devolucion_proveedor', 'Devolución a proveedor'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     activo = models.ForeignKey(
-        'inventario.Activo', on_delete=models.PROTECT, related_name='actas_entrega'
+        'inventario.Activo', on_delete=models.PROTECT, related_name='actas_entrega',
+        null=True, blank=True,
     )
     persona = models.ForeignKey(
-        'personas.Persona', on_delete=models.PROTECT, related_name='actas_entrega'
+        'personas.Persona', on_delete=models.PROTECT, related_name='actas_entrega',
+        null=True, blank=True,
     )
     custodia = models.ForeignKey(
         'custodia.Custodia',
@@ -46,6 +49,12 @@ class ActaEntrega(models.Model):
         blank=True,
         related_name='actas_generadas',
     )
+    es_emergente = models.BooleanField(default=False, db_index=True)
+    empresa_emergente = models.ForeignKey(
+        'empresas.Empresa', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='actas_emergentes',
+    )
+    datos_emergentes = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ['-fecha']
@@ -53,6 +62,10 @@ class ActaEntrega(models.Model):
         verbose_name_plural = 'Actas de entrega'
 
     def __str__(self):
+        if self.es_emergente:
+            return f'{self.get_tipo_display()} - Acta {str(self.id)[:8]}'
+        if not self.activo_id or not self.persona_id:
+            return f'{self.get_tipo_display()} - Acta {str(self.id)[:8]}'
         return f'{self.get_tipo_display()} - {self.activo.codigo_interno} - {self.persona.nombre_completo}'
 
     @cached_property
@@ -61,7 +74,7 @@ class ActaEntrega(models.Model):
         if vinculados is None:
             vinculados = self.activos_vinculados.select_related('activo__categoria').all()
         vinculados = list(vinculados)
-        return [v.activo for v in vinculados] or [self.activo]
+        return [v.activo for v in vinculados] or ([self.activo] if self.activo_id else [])
 
 
 class ActaEntregaActivo(models.Model):

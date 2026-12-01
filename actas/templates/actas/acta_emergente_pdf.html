@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 1.6cm 1.8cm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; color: #1f2937; line-height: 1.4; margin: 0; }
+  .marca-agua { position: fixed; top: 42%; left: 50%; transform: translate(-50%, -50%); width: 124%; opacity: .06; z-index: -1; }
+  .encabezado { display: flex; align-items: center; min-height: 88px; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 2px solid #111827; }
+  .logo { width: 140px; min-width: 140px; max-height: 82px; object-fit: contain; object-position: left center; margin-right: 20px; }
+  .identidad { flex: 1; }
+  .titulo { margin: 0; font-size: 16px; line-height: 1.2; font-weight: 700; color: #111827; text-transform: uppercase; letter-spacing: .3px; }
+  .subtitulo { margin: 5px 0 0; font-size: 8.5px; color: #6b7280; }
+  .referencia { width: 100px; min-width: 100px; padding-left: 14px; border-left: 1px solid #d1d5db; text-align: right; }
+  .referencia-label { font-size: 7px; color: #6b7280; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 3px; }
+  .referencia-numero { font-size: 10px; font-weight: 700; color: #111827; word-break: break-all; }
+  .referencia-fecha { margin-top: 3px; font-size: 8px; color: #6b7280; }
+  .introduccion { margin: 0 0 16px; font-size: 9.5px; line-height: 1.5; color: #374151; }
+  .introduccion strong { color: #111827; }
+  .seccion { margin-bottom: 15px; page-break-inside: avoid; }
+  .seccion-titulo { display: flex; align-items: center; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid #d1d5db; }
+  .seccion-numero { width: 20px; height: 20px; line-height: 20px; margin-right: 7px; background: #111827; color: #fff; border-radius: 3px; text-align: center; font-size: 7.5px; font-weight: 700; }
+  .seccion-titulo-texto { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: #111827; }
+  .activos { display: flex; flex-direction: column; gap: 9px; }
+  .activo { border: 1px solid #d1d5db; border-left: 4px solid #111827; border-radius: 3px; overflow: hidden; page-break-inside: avoid; }
+  .activo-titulo { padding: 8px 10px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+  .activo-nombre { font-size: 11px; font-weight: 700; color: #111827; }
+  .activo-codigo { margin-top: 2px; font-size: 8px; color: #6b7280; }
+  table.datos { width: 100%; border-collapse: collapse; }
+  table.datos td { padding: 5px 6px; vertical-align: top; border-bottom: 1px solid #f0f0f1; }
+  table.datos tr:last-child td { border-bottom: none; }
+  table.datos td.label { width: 28%; color: #6b7280; font-size: 8.2px; }
+  table.datos td.valor { color: #111827; font-size: 9px; font-weight: 600; overflow-wrap: anywhere; }
+  .custodio { border: 1px solid #d1d5db; border-radius: 3px; padding: 2px 6px; }
+  .observaciones { min-height: 40px; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 3px; background: #fafafa; font-size: 9px; color: #374151; white-space: pre-wrap; }
+  .vacio { color: #9ca3af; font-style: italic; }
+  .firmas { display: flex; gap: 55px; margin-top: 48px; page-break-inside: avoid; }
+  .firma { flex: 1; text-align: center; }
+  .espacio-firma { height: 38px; }
+  .firma-linea { height: 1px; width: 100%; background: #111827; margin-bottom: 6px; }
+  .firma-nombre { min-height: 14px; font-size: 9px; font-weight: 700; color: #111827; }
+  .firma-cargo { margin-top: 2px; font-size: 8px; color: #6b7280; line-height: 1.35; }
+  .firma-documento { margin-top: 2px; font-size: 7.5px; color: #9ca3af; }
+  .pie { margin-top: 20px; padding-top: 6px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 7px; color: #9ca3af; }
+</style>
+</head>
+<body>
+{% if logo_uri %}<img class="marca-agua" src="{{ logo_uri }}" alt="">{% endif %}
+<div class="encabezado">
+  {% if logo_uri %}<img class="logo" src="{{ logo_uri }}" alt="Logo">{% endif %}
+  <div class="identidad">
+    <h1 class="titulo">Acta de {{ acta.get_tipo_display }} de Equipo</h1>
+    <p class="subtitulo">Registro de entrega y custodia de activo</p>
+  </div>
+  <div class="referencia">
+    <div class="referencia-label">Acta N.º</div>
+    <div class="referencia-numero">{{ acta.id|stringformat:"s"|slice:":8" }}</div>
+    <div class="referencia-fecha">{{ acta.fecha|date:"d/m/Y" }}</div>
+  </div>
+</div>
+
+<p class="introduccion">
+  {% if acta.tipo == 'entrega' %}
+    Se deja constancia de la entrega de los equipos descritos a <strong>{{ acta.datos_emergentes.partes.recibe.nombre }}</strong>.
+  {% elif acta.tipo == 'devolucion' %}
+    Se deja constancia de la devolución de los equipos descritos por <strong>{{ acta.datos_emergentes.partes.entrega.nombre }}</strong>.
+  {% else %}
+    Se deja constancia de la devolución al proveedor de los equipos descritos, recibidos por <strong>{{ acta.datos_emergentes.partes.recibe.nombre }}</strong>.
+  {% endif %}
+</p>
+
+<div class="seccion">
+  <div class="seccion-titulo"><div class="seccion-numero">01</div><div class="seccion-titulo-texto">Equipos</div></div>
+  <div class="activos">
+    {% for activo in acta.datos_emergentes.activos %}
+    <div class="activo">
+      <div class="activo-titulo">
+        <div class="activo-nombre">{{ activo.nombre }}</div>
+        {% if activo.etiqueta_origen or activo.codigo_interno %}<div class="activo-codigo">{% if activo.etiqueta_origen %}Etiqueta: {{ activo.etiqueta_origen }}{% endif %}{% if activo.codigo_interno %}{% if activo.etiqueta_origen %} · {% endif %}Código: {{ activo.codigo_interno }}{% endif %}</div>{% endif %}
+      </div>
+      <table class="datos">
+        {% if activo.categoria %}<tr><td class="label">Categoría</td><td class="valor">{{ activo.categoria }}</td></tr>{% endif %}
+        {% if activo.marca %}<tr><td class="label">Marca</td><td class="valor">{{ activo.marca }}</td></tr>{% endif %}
+        {% if activo.modelo %}<tr><td class="label">Modelo</td><td class="valor">{{ activo.modelo }}</td></tr>{% endif %}
+        {% if activo.numero_serie %}<tr><td class="label">Número de serie</td><td class="valor">{{ activo.numero_serie }}</td></tr>{% endif %}
+        {% for campo in activo.campos_adicionales %}<tr><td class="label">{{ campo.nombre }}</td><td class="valor">{{ campo.valor }}</td></tr>{% endfor %}
+        {% if activo.nota %}<tr><td class="label">Nota</td><td class="valor">{{ activo.nota }}</td></tr>{% endif %}
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="seccion">
+  <div class="seccion-titulo"><div class="seccion-numero">02</div><div class="seccion-titulo-texto">Responsables</div></div>
+  <div class="custodio">
+    <table class="datos">
+      <tr><td class="label">{% if acta.tipo == 'devolucion' %}Custodio que entrega{% else %}Entregado por{% endif %}</td><td class="valor">{{ acta.datos_emergentes.partes.entrega.nombre }}</td></tr>
+      {% if acta.datos_emergentes.partes.entrega.documento %}<tr><td class="label">Documento</td><td class="valor">{{ acta.datos_emergentes.partes.entrega.documento }}</td></tr>{% endif %}
+      {% if acta.datos_emergentes.partes.entrega.cargo %}<tr><td class="label">Cargo</td><td class="valor">{{ acta.datos_emergentes.partes.entrega.cargo }}</td></tr>{% endif %}
+      {% if acta.datos_emergentes.partes.entrega.area %}<tr><td class="label">Área / Departamento</td><td class="valor">{{ acta.datos_emergentes.partes.entrega.area }}</td></tr>{% endif %}
+      <tr><td class="label">{% if acta.tipo == 'entrega' %}Custodio que recibe{% elif acta.tipo == 'devolucion_proveedor' %}Proveedor que recibe{% else %}Recibe{% endif %}</td><td class="valor">{{ acta.datos_emergentes.partes.recibe.nombre }}</td></tr>
+      {% if acta.datos_emergentes.partes.recibe.documento %}<tr><td class="label">Documento</td><td class="valor">{{ acta.datos_emergentes.partes.recibe.documento }}</td></tr>{% endif %}
+      {% if acta.datos_emergentes.partes.recibe.cargo %}<tr><td class="label">Cargo</td><td class="valor">{{ acta.datos_emergentes.partes.recibe.cargo }}</td></tr>{% endif %}
+      {% if acta.datos_emergentes.partes.recibe.area %}<tr><td class="label">Área / Departamento</td><td class="valor">{{ acta.datos_emergentes.partes.recibe.area }}</td></tr>{% endif %}
+    </table>
+  </div>
+</div>
+
+<div class="seccion">
+  <div class="seccion-titulo"><div class="seccion-numero">03</div><div class="seccion-titulo-texto">Observaciones</div></div>
+  <div class="observaciones">{% if acta.observaciones %}{{ acta.observaciones }}{% else %}<span class="vacio">Sin observaciones.</span>{% endif %}</div>
+</div>
+
+<div class="firmas">
+  <div class="firma"><div class="espacio-firma"></div><div class="firma-linea"></div><div class="firma-nombre">{{ acta.datos_emergentes.partes.entrega.nombre }}</div><div class="firma-cargo">{% if acta.tipo == 'devolucion' %}Entregado por · Custodio{% else %}Entregado por{% endif %}</div>{% if acta.datos_emergentes.partes.entrega.documento %}<div class="firma-documento">C.I. {{ acta.datos_emergentes.partes.entrega.documento }}</div>{% endif %}</div>
+  <div class="firma"><div class="espacio-firma"></div><div class="firma-linea"></div><div class="firma-nombre">{{ acta.datos_emergentes.partes.recibe.nombre }}</div><div class="firma-cargo">{% if acta.tipo == 'entrega' %}Recibido por · Custodio{% elif acta.tipo == 'devolucion_proveedor' %}Recibido por · Proveedor{% else %}Recibe{% endif %}</div>{% if acta.datos_emergentes.partes.recibe.documento %}<div class="firma-documento">C.I. {{ acta.datos_emergentes.partes.recibe.documento }}</div>{% endif %}</div>
+</div>
+<div class="pie">Documento de control interno · Acta de entrega y recepción de equipos</div>
+</body>
+</html>

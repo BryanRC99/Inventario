@@ -15,14 +15,14 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from auditoria.utils import registrar_auditoria
-from usuarios.alcance import es_admin
+from auditoria.utils import calcular_cambios, registrar_auditoria
+from usuarios.alcance import empresas_ids, es_admin, ve_todo_en_sus_empresas
 from usuarios.permissions import PermisoPorRol
 
 from .escaneos import ArchivoInvalido, inspeccionar, limpiar_nombre
 from .models import ActaEntrega, ActaEscaneo
 from .scoping import actas_visibles
-from .serializers import ActaEntregaSerializer, ActaEscaneoSerializer
+from .serializers import ActaEmergenteSerializer, ActaEntregaSerializer, ActaEscaneoSerializer
 
 ID_ESCANEO = r'(?P<escaneo_id>[0-9a-fA-F-]{32,36})'
 logger = logging.getLogger(__name__)
@@ -48,7 +48,7 @@ class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
     filterset_fields = ['activo', 'persona', 'tipo']
 
     def get_queryset(self):
-        base = ActaEntrega.objects.select_related('activo', 'persona').prefetch_related(
+        base = ActaEntrega.objects.filter(es_emergente=False).select_related('activo', 'persona').prefetch_related(
             'activos_vinculados__activo__categoria'
         )
         queryset = actas_visibles(self.request.user, base).annotate(
@@ -93,7 +93,7 @@ class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
             acta.delete()
             registrar_auditoria(
                 accion='eliminar',
-                modelo='ActaEntrega',
+                modelo='ActaEmergente' if acta.es_emergente else 'ActaEntrega',
                 objeto_id=acta_id,
                 objeto_repr=descripcion,
                 usuario=request.user,
@@ -304,6 +304,103 @@ class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
             objeto_repr=str(escaneo)[:255], cambios={'motivo': {'antes': None, 'despues': motivo}},
         )
         return Response(ActaEscaneoSerializer(escaneo).data)
+
+    @action(detail=True, methods=['post'], url_path=f'escaneos/{ID_ESCANEO}/restaurar')
+    def escaneo_restaurar(self, request, pk=None, escaneo_id=None):
+        if not es_admin(request.user):
+            raise PermissionDenied('Solo un administrador puede restaurar archivos eliminados.')
+        acta = self.get_object()
+        escaneo = self._escaneo(request, acta, escaneo_id)
+        if not escaneo.eliminado:
+            raise ValidationError({'detail': 'Este archivo no está eliminado.'})
+
+        maximo = settings.ACTAS_ESCANEO_MAX_ARCHIVOS
+        try:
+            with transaction.atomic():
+                ActaEntrega.objects.select_for_update().get(pk=acta.pk)
+                if acta.escaneos.filter(eliminado=False).count() >= maximo:
+                    raise ValidationError({'detail': f'El acta ya tiene el máximo de {maximo} archivos.'})
+                escaneo.eliminado = False
+                escaneo.eliminado_por = None
+                escaneo.fecha_eliminacion = None
+                escaneo.motivo_eliminacion = ''
+                escaneo.save(update_fields=['eliminado', 'eliminado_por', 'fecha_eliminacion', 'motivo_eliminacion'])
+        except IntegrityError:
+            raise ValidationError({'detail': 'Ya existe un archivo idéntico activo en esta acta.'})
+
+        registrar_auditoria(
+            accion='editar', modelo='ActaEscaneo', objeto_id=escaneo.pk, objeto_repr=str(escaneo)[:255],
+            cambios={'eliminado': {'antes': 'True', 'despues': 'False'}},
+        )
+        return Response(ActaEscaneoSerializer(escaneo).data)
+
+
+class ActaEmergenteViewSet(mixins.UpdateModelMixin, ActaEntregaViewSet):
+    """Actas independientes que documentan hechos sin alterar activos o custodias."""
+
+    serializer_class = ActaEmergenteSerializer
+
+    def get_queryset(self):
+        queryset = ActaEntrega.objects.filter(es_emergente=True).select_related(
+            'empresa_emergente', 'generado_por'
+        ).annotate(
+            escaneos_count=_conteo_escaneos(),
+            escaneos_total=Count('escaneos', distinct=True),
+        )
+        user = self.request.user
+        if es_admin(user):
+            return queryset
+        ids = empresas_ids(user)
+        if ids is None:
+            return queryset
+        if ids:
+            queryset = queryset.filter(empresa_emergente_id__in=ids)
+        else:
+            queryset = queryset.none()
+        if ve_todo_en_sus_empresas(user):
+            return queryset
+        return queryset.filter(generado_por=user)
+
+    def perform_create(self, serializer):
+        acta = serializer.save()
+        registrar_auditoria(
+            accion='crear',
+            modelo='ActaEmergente',
+            objeto_id=acta.pk,
+            objeto_repr=str(acta)[:255],
+            cambios={
+                'tipo': {'antes': None, 'despues': acta.tipo},
+                'empresa': {'antes': None, 'despues': str(acta.empresa_emergente)},
+                'datos_emergentes': {'antes': None, 'despues': acta.datos_emergentes},
+            },
+        )
+
+    def perform_update(self, serializer):
+        acta = serializer.instance
+        antes = {
+            'tipo': acta.tipo,
+            'fecha': acta.fecha,
+            'empresa': acta.empresa_emergente,
+            'datos_emergentes': acta.datos_emergentes,
+            'observaciones': acta.observaciones,
+        }
+        serializer.save()
+        despues = {
+            'tipo': acta.tipo,
+            'fecha': acta.fecha,
+            'empresa': acta.empresa_emergente,
+            'datos_emergentes': acta.datos_emergentes,
+            'observaciones': acta.observaciones,
+        }
+        cambios = calcular_cambios(antes, despues)
+        if cambios:
+            registrar_auditoria(
+                accion='editar',
+                modelo='ActaEmergente',
+                objeto_id=acta.pk,
+                objeto_repr=str(acta)[:255],
+                cambios=cambios,
+            )
 
     @action(detail=True, methods=['post'], url_path=f'escaneos/{ID_ESCANEO}/restaurar')
     def escaneo_restaurar(self, request, pk=None, escaneo_id=None):

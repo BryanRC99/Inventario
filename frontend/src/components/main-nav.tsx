@@ -44,6 +44,7 @@ const navCustodia: NavItem[] = [
   { titulo: 'Custodios', url: '/personas', icon: Users },
   { titulo: 'Custodias', url: '/custodias', icon: ClipboardList },
   { titulo: 'Actas de entrega', url: '/actas-entrega', icon: FileText },
+  { titulo: 'Actas emergentes', url: '/actas-emergentes', icon: FileText },
 ]
 
 const navTrazabilidad: NavItem[] = [

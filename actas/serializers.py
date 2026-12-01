@@ -1,6 +1,7 @@
 from io import BytesIO
 
 from django.core.files.base import ContentFile
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.urls import reverse
 from django.db import transaction
 from django.template.loader import render_to_string
@@ -8,8 +9,10 @@ from rest_framework import serializers
 from pathlib import Path
 from django.conf import settings
 from weasyprint import HTML
+from empresas.models import Empresa
 from inventario.models import Activo
-from usuarios.alcance import es_admin
+from personas.models import Persona
+from usuarios.alcance import es_admin, empresas_ids, validar_acceso
 
 from .models import ActaEntrega, ActaEntregaActivo, ActaEscaneo
 
@@ -18,19 +21,27 @@ TEMPLATE_POR_TIPO = {
     'devolucion': 'actas/acta_devolucion_pdf.html',
     'traslado': 'actas/acta_traslado_pdf.html',
 }
+TEMPLATE_EMERGENTE = 'actas/acta_emergente_pdf.html'
+TIPOS_EMERGENTES = {
+    ActaEntrega.Tipo.ENTREGA: 'Entrega a custodio',
+    ActaEntrega.Tipo.DEVOLUCION: 'Devolución de custodio',
+    ActaEntrega.Tipo.DEVOLUCION_PROVEEDOR: 'Devolución a proveedor',
+}
 MAX_ACTIVOS_POR_ACTA = 50
 
 def generar_pdf_acta(acta):
     logo_path = Path(settings.BASE_DIR) / 'static' / 'logovyv.png'
     logo_uri = logo_path.as_uri() if logo_path.exists() else None
 
-    template = TEMPLATE_POR_TIPO.get(acta.tipo, 'actas/acta_pdf.html')
+    template = TEMPLATE_EMERGENTE if acta.es_emergente else TEMPLATE_POR_TIPO.get(acta.tipo, 'actas/acta_pdf.html')
     html_string = render_to_string(template, {'acta': acta, 'logo_uri': logo_uri})
     pdf_bytes = HTML(string=html_string, base_url=str(settings.BASE_DIR)).write_pdf()
     acta.pdf.save(f'acta_{acta.id}.pdf', ContentFile(pdf_bytes), save=True)
 
 
 class ActaEntregaSerializer(serializers.ModelSerializer):
+    activo = serializers.PrimaryKeyRelatedField(queryset=Activo.objects.all(), required=True)
+    persona = serializers.PrimaryKeyRelatedField(queryset=Persona.objects.all(), required=True)
     activo_nombre = serializers.CharField(source='activo.nombre', read_only=True)
     activo_codigo = serializers.CharField(source='activo.codigo_interno', read_only=True)
     persona_nombre = serializers.CharField(source='persona.nombre_completo', read_only=True)
@@ -118,6 +129,8 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
         if attrs['activo'].pk not in ids:
             raise serializers.ValidationError({'activos': ['La lista debe incluir el activo de esta custodia.']})
         tipo = attrs.get('tipo', getattr(self.instance, 'tipo', None))
+        if tipo == ActaEntrega.Tipo.DEVOLUCION_PROVEEDOR:
+            raise serializers.ValidationError({'tipo': 'Usa el módulo de actas emergentes para una devolución a proveedor.'})
         if len(activos) > 1 and tipo != ActaEntrega.Tipo.ENTREGA:
             raise serializers.ValidationError({'activos': ['Solo se pueden agrupar varios activos en un acta de entrega.']})
 
@@ -218,6 +231,257 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
                 acta=instance, activo=activo, custodia=custodia_extra, orden=orden,
             )
         generar_pdf_acta(instance)
+        return instance
+
+
+class ActaEmergenteSerializer(serializers.ModelSerializer):
+    empresa_emergente = serializers.PrimaryKeyRelatedField(queryset=Empresa.objects.all())
+    datos_emergentes = serializers.JSONField()
+    activo = serializers.SerializerMethodField()
+    activo_nombre = serializers.SerializerMethodField()
+    activo_codigo = serializers.SerializerMethodField()
+    persona = serializers.SerializerMethodField()
+    persona_nombre = serializers.SerializerMethodField()
+    tipo_display = serializers.SerializerMethodField()
+    activos_detalle = serializers.SerializerMethodField()
+    escaneos_count = serializers.SerializerMethodField()
+    pdf = serializers.SerializerMethodField()
+    puede_eliminar = serializers.SerializerMethodField()
+    puede_editar = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ActaEntrega
+        fields = [
+            'id', 'tipo', 'tipo_display', 'fecha', 'empresa_emergente',
+            'datos_emergentes', 'activo', 'activo_nombre', 'activo_codigo',
+            'activos_detalle', 'persona', 'persona_nombre', 'custodia',
+            'entregado_por_nombre', 'recibido_por_nombre', 'pdf', 'observaciones',
+            'generado_por', 'escaneos_count', 'puede_eliminar', 'puede_editar',
+        ]
+        read_only_fields = [
+            'id', 'activo', 'activo_nombre', 'activo_codigo', 'activos_detalle',
+            'persona', 'persona_nombre', 'custodia', 'entregado_por_nombre',
+            'recibido_por_nombre', 'pdf', 'generado_por', 'escaneos_count',
+            'puede_eliminar', 'puede_editar',
+        ]
+
+    def _total_escaneos(self, obj):
+        total = getattr(obj, 'escaneos_total', None)
+        return total if total is not None else obj.escaneos.count()
+
+    def get_escaneos_count(self, obj):
+        total = getattr(obj, 'escaneos_count', None)
+        return total if total is not None else obj.escaneos.filter(eliminado=False).count()
+
+    def get_puede_eliminar(self, obj):
+        request = self.context.get('request')
+        return bool(request and es_admin(request.user) and self._total_escaneos(obj) == 0)
+
+    def get_puede_editar(self, obj):
+        request = self.context.get('request')
+        return bool(request and request.user.is_authenticated and self._total_escaneos(obj) == 0)
+
+    def get_pdf(self, obj):
+        if not obj.pdf:
+            return None
+        return reverse('acta-emergente-pdf', kwargs={'pk': obj.pk})
+
+    def get_activos_detalle(self, obj):
+        return [
+            {
+                'id': item.get('activo_id') or f'{obj.pk}-{i}',
+                'codigo_interno': item.get('codigo_interno', ''),
+                'etiqueta_origen': item.get('etiqueta_origen', ''),
+                'nombre': item.get('nombre', ''),
+                'categoria': item.get('categoria', ''),
+                'marca': item.get('marca', ''),
+                'modelo': item.get('modelo', ''),
+                'numero_serie': item.get('numero_serie', ''),
+            }
+            for i, item in enumerate(obj.datos_emergentes.get('activos', []))
+        ]
+
+    def _primer_activo(self, obj):
+        return (obj.datos_emergentes.get('activos') or [{}])[0]
+
+    def get_activo(self, obj):
+        return self._primer_activo(obj).get('activo_id') or ''
+
+    def get_activo_nombre(self, obj):
+        return self._primer_activo(obj).get('nombre', '')
+
+    def get_activo_codigo(self, obj):
+        item = self._primer_activo(obj)
+        return item.get('etiqueta_origen') or item.get('codigo_interno') or ''
+
+    def get_persona(self, obj):
+        return ''
+
+    def get_persona_nombre(self, obj):
+        partes = obj.datos_emergentes.get('partes', {})
+        tipo = obj.tipo
+        clave = 'recibe' if tipo == ActaEntrega.Tipo.ENTREGA else 'entrega'
+        return partes.get(clave, {}).get('nombre', '')
+
+    def get_tipo_display(self, obj):
+        return TIPOS_EMERGENTES.get(obj.tipo, obj.get_tipo_display())
+
+    def validate(self, attrs):
+        from empresas.models import Empresa
+        from inventario.scoping import activos_visibles
+
+        request = self.context['request']
+        tipo = attrs.get('tipo', getattr(self.instance, 'tipo', None))
+        if tipo not in TIPOS_EMERGENTES:
+            raise serializers.ValidationError({'tipo': 'Selecciona un tipo válido para un acta emergente.'})
+        empresa = attrs.get('empresa_emergente', getattr(self.instance, 'empresa_emergente', None))
+        if empresa is None:
+            raise serializers.ValidationError({'empresa_emergente': 'Selecciona la empresa del acta.'})
+        ids_empresa = empresas_ids(request.user)
+        if ids_empresa is not None and empresa.pk not in ids_empresa:
+            raise serializers.ValidationError({'empresa_emergente': 'No tienes acceso a esta empresa.'})
+
+        if self.instance and self._total_escaneos(self.instance) > 0:
+            raise serializers.ValidationError({'detail': 'No se puede editar un acta que ya tiene respaldo escaneado.'})
+
+        datos = attrs.get('datos_emergentes', getattr(self.instance, 'datos_emergentes', None))
+        if not isinstance(datos, dict):
+            raise serializers.ValidationError({'datos_emergentes': 'Los datos del acta no tienen un formato válido.'})
+        partes = datos.get('partes')
+        activos = datos.get('activos')
+        if not isinstance(partes, dict) or not isinstance(activos, list) or not activos:
+            raise serializers.ValidationError({'datos_emergentes': 'Incluye los datos de quien entrega, quien recibe y al menos un activo.'})
+        if len(activos) > MAX_ACTIVOS_POR_ACTA:
+            raise serializers.ValidationError({'datos_emergentes': [f'Puedes incluir como máximo {MAX_ACTIVOS_POR_ACTA} activos.']})
+
+        partes_normalizadas = {}
+        for lado in ('entrega', 'recibe'):
+            fuente = partes.get(lado)
+            if not isinstance(fuente, dict):
+                raise serializers.ValidationError({'datos_emergentes': f'Completa los datos de quien {lado}.'})
+            parte = {}
+            for campo in ('nombre', 'documento', 'cargo', 'area'):
+                valor = str(fuente.get(campo, '') or '').strip()
+                if len(valor) > 150:
+                    raise serializers.ValidationError({'datos_emergentes': f'El campo {campo} de {lado} no puede superar 150 caracteres.'})
+                parte[campo] = valor
+            if not parte['nombre']:
+                raise serializers.ValidationError({'datos_emergentes': f'El nombre de quien {lado} es obligatorio.'})
+            partes_normalizadas[lado] = parte
+
+        lado_custodio = 'recibe' if tipo == ActaEntrega.Tipo.ENTREGA else ('entrega' if tipo == ActaEntrega.Tipo.DEVOLUCION else None)
+        if lado_custodio and not partes_normalizadas[lado_custodio]['cargo']:
+            raise serializers.ValidationError({'datos_emergentes': f'El cargo de quien {lado_custodio} es obligatorio para el custodio.'})
+
+        activos_normalizados, vistos = [], set()
+        consulta_activos = activos_visibles(request.user, Activo.objects.select_related('categoria', 'empresa'))
+        for indice, fila in enumerate(activos):
+            if not isinstance(fila, dict):
+                raise serializers.ValidationError({'datos_emergentes': f'El activo {indice + 1} no tiene un formato válido.'})
+            activo_id = fila.get('activo_id') or None
+            extras = fila.get('campos_adicionales', [])
+            if not isinstance(extras, list) or len(extras) > 30:
+                raise serializers.ValidationError({'datos_emergentes': f'El activo {indice + 1} admite hasta 30 campos adicionales.'})
+            campos = []
+            nombres_vistos = set()
+            for extra in extras:
+                if not isinstance(extra, dict):
+                    raise serializers.ValidationError({'datos_emergentes': 'Un campo adicional no es válido.'})
+                nombre = str(extra.get('nombre', '') or '').strip()[:80]
+                valor = str(extra.get('valor', '') or '').strip()[:500]
+                if not nombre or not valor:
+                    raise serializers.ValidationError({'datos_emergentes': 'Cada campo adicional requiere nombre y valor.'})
+                if nombre.casefold() in nombres_vistos:
+                    raise serializers.ValidationError({'datos_emergentes': f'El campo adicional "{nombre}" está repetido.'})
+                nombres_vistos.add(nombre.casefold())
+                campos.append({'nombre': nombre, 'valor': valor})
+
+            if activo_id:
+                if activo_id in vistos:
+                    raise serializers.ValidationError({'datos_emergentes': 'No repitas el mismo activo registrado.'})
+                vistos.add(activo_id)
+                try:
+                    activo = consulta_activos.get(pk=activo_id)
+                except (Activo.DoesNotExist, ValueError, DjangoValidationError):
+                    # Una vez creada, el acta conserva una fotografía independiente
+                    # del activo. Si este se elimina después, se puede corregir el
+                    # documento sin depender de que el registro siga existiendo.
+                    anterior = next((
+                        item for item in (self.instance.datos_emergentes.get('activos', []) if self.instance else [])
+                        if str(item.get('activo_id') or '') == str(activo_id)
+                    ), None)
+                    if anterior is None:
+                        raise serializers.ValidationError({'datos_emergentes': f'No tienes acceso al activo seleccionado en la fila {indice + 1}.'})
+                    snapshot = {**anterior, 'campos_adicionales': campos,
+                                'nota': str(fila.get('nota', '') or '').strip()[:1000]}
+                    activos_normalizados.append(snapshot)
+                    continue
+                if activo.empresa_id != empresa.pk:
+                    raise serializers.ValidationError({'datos_emergentes': f'El activo {activo.codigo_interno} pertenece a una empresa distinta.'})
+                snapshot = {
+                    'activo_id': str(activo.pk),
+                    'codigo_interno': activo.codigo_interno,
+                    'etiqueta_origen': activo.etiqueta_origen,
+                    'nombre': activo.nombre,
+                    'categoria': activo.categoria.nombre,
+                    'marca': activo.marca,
+                    'modelo': activo.modelo,
+                    'numero_serie': activo.numero_serie,
+                    'campos_adicionales': campos,
+                    'nota': str(fila.get('nota', '') or '').strip()[:1000],
+                }
+            else:
+                nombre = str(fila.get('nombre', '') or '').strip()
+                if not nombre:
+                    raise serializers.ValidationError({'datos_emergentes': f'El nombre del activo manual de la fila {indice + 1} es obligatorio.'})
+                snapshot = {
+                    'activo_id': None,
+                    'codigo_interno': str(fila.get('codigo_interno', '') or '').strip()[:30],
+                    'etiqueta_origen': str(fila.get('etiqueta_origen', '') or '').strip()[:100],
+                    'nombre': nombre[:150],
+                    'categoria': str(fila.get('categoria', '') or '').strip()[:100],
+                    'marca': str(fila.get('marca', '') or '').strip()[:100],
+                    'modelo': str(fila.get('modelo', '') or '').strip()[:100],
+                    'numero_serie': str(fila.get('numero_serie', '') or '').strip()[:100],
+                    'campos_adicionales': campos,
+                    'nota': str(fila.get('nota', '') or '').strip()[:1000],
+                }
+            activos_normalizados.append(snapshot)
+
+        attrs['datos_emergentes'] = {'partes': partes_normalizadas, 'activos': activos_normalizados}
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        user = self.context['request'].user
+        partes = validated_data['datos_emergentes']['partes']
+        instance = ActaEntrega.objects.create(
+            **validated_data,
+            activo=None,
+            persona=None,
+            custodia=None,
+            es_emergente=True,
+            generado_por=user,
+            entregado_por_nombre=partes['entrega']['nombre'],
+            recibido_por_nombre=partes['recibe']['nombre'],
+        )
+        generar_pdf_acta(instance)
+        return instance
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        archivo_anterior = instance.pdf.name if instance.pdf else None
+        almacen_anterior = instance.pdf.storage if instance.pdf else None
+        partes = validated_data.get('datos_emergentes', instance.datos_emergentes)['partes']
+        for campo in ('tipo', 'fecha', 'empresa_emergente', 'datos_emergentes', 'observaciones'):
+            if campo in validated_data:
+                setattr(instance, campo, validated_data[campo])
+        instance.entregado_por_nombre = partes['entrega']['nombre']
+        instance.recibido_por_nombre = partes['recibe']['nombre']
+        instance.save()
+        generar_pdf_acta(instance)
+        if archivo_anterior and almacen_anterior and archivo_anterior != instance.pdf.name:
+            transaction.on_commit(lambda: almacen_anterior.delete(archivo_anterior))
         return instance
 
 

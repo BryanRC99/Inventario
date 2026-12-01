@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { ScanLine } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EscaneosActaDialog } from '@/components/acta-escaneos-dialog'
-import type { ActaEntrega } from '@/api/actas'
+import type { ActaEscaneable, TipoActaDocumento } from '@/api/actas'
 
 interface BotonEscaneosProps {
-  acta: ActaEntrega
+  acta: ActaEscaneable
+  tipoActa?: TipoActaDocumento
   /** Avisa a la pantalla que lo usa cuando cambia la cantidad de escaneos del acta. */
   onConteo?: (actaId: string, cantidad: number) => void
   /** Solo ícono (para tablas). */
@@ -13,7 +14,7 @@ interface BotonEscaneosProps {
 }
 
 /** Botón "Escaneo (n)" que abre el visor/gestor de escaneos del acta firmada. */
-export function BotonEscaneos({ acta, onConteo, compacto }: BotonEscaneosProps) {
+export function BotonEscaneos({ acta, onConteo, compacto, tipoActa = 'normal' }: BotonEscaneosProps) {
   const [abierto, setAbierto] = useState(false)
   const base = acta.escaneos_count ?? 0
   // Conteo corregido por el diálogo (subidas/eliminaciones). Si el acta se vuelve a cargar con otro valor, manda el nuevo.
@@ -43,6 +44,7 @@ export function BotonEscaneos({ acta, onConteo, compacto }: BotonEscaneosProps) 
       {abierto && (
         <EscaneosActaDialog
           acta={acta}
+          tipoActa={tipoActa}
           open
           onOpenChange={setAbierto}
           onConteo={(n) => {

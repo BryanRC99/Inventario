@@ -38,8 +38,9 @@ import {
   obtenerArchivoEscaneo,
   restaurarEscaneo,
   subirEscaneos,
-  type ActaEntrega,
+  type ActaEscaneable,
   type ActaEscaneo,
+  type TipoActaDocumento,
 } from '@/api/actas'
 import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga } from '@/lib/errores-api'
 import { PantallaError } from '@/components/pantalla-error'
@@ -259,14 +260,15 @@ function VisorEscaneo({
 /* Diálogo principal                                                   */
 /* ------------------------------------------------------------------ */
 interface Props {
-  acta: ActaEntrega
+  acta: ActaEscaneable
+  tipoActa?: TipoActaDocumento
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Se llama con la cantidad de escaneos activos cada vez que cambia. */
   onConteo?: (cantidad: number) => void
 }
 
-export function EscaneosActaDialog({ acta, open, onOpenChange, onConteo }: Props) {
+export function EscaneosActaDialog({ acta, tipoActa = 'normal', open, onOpenChange, onConteo }: Props) {
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === 'admin'
   const puedeSubir = esAdmin || usuario?.rol === 'operador'
@@ -301,12 +303,12 @@ export function EscaneosActaDialog({ acta, open, onOpenChange, onConteo }: Props
     async (e: ActaEscaneo) => {
       const guardada = cache.current.get(e.id)
       if (guardada) return guardada
-      const blob = await obtenerArchivoEscaneo(acta.id, e.id)
+      const blob = await obtenerArchivoEscaneo(acta.id, e.id, tipoActa)
       const url = URL.createObjectURL(new Blob([blob], { type: e.tipo_contenido }))
       cache.current.set(e.id, url)
       return url
     },
-    [acta.id],
+    [acta.id, tipoActa],
   )
 
   const cargar = useCallback(
@@ -314,7 +316,7 @@ export function EscaneosActaDialog({ acta, open, onOpenChange, onConteo }: Props
       setCargando(true)
       setErrorCarga(null)
       try {
-        const lista = await listarEscaneos(acta.id, verEliminados)
+        const lista = await listarEscaneos(acta.id, verEliminados, tipoActa)
         setEscaneos(lista)
         onConteo?.(lista.filter((e) => !e.eliminado).length)
         setSeleccionadoId((actual) => {
@@ -329,7 +331,7 @@ export function EscaneosActaDialog({ acta, open, onOpenChange, onConteo }: Props
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [acta.id, verEliminados],
+    [acta.id, verEliminados, tipoActa],
   )
 
   useEffect(() => {
@@ -373,7 +375,7 @@ export function EscaneosActaDialog({ acta, open, onOpenChange, onConteo }: Props
     setSubiendo(true)
     setProgreso(0)
     try {
-      const creados = await subirEscaneos(acta.id, validos, setProgreso)
+      const creados = await subirEscaneos(acta.id, validos, setProgreso, tipoActa)
       toast.success(creados.length === 1 ? 'Archivo subido correctamente' : `${creados.length} archivos subidos correctamente`)
       await cargar(creados[0]?.id)
     } catch (err) {
@@ -409,7 +411,7 @@ export function EscaneosActaDialog({ acta, open, onOpenChange, onConteo }: Props
     }
     setEliminando(true)
     try {
-      await eliminarEscaneo(acta.id, paraEliminar.id, texto)
+      await eliminarEscaneo(acta.id, paraEliminar.id, texto, tipoActa)
       toast.success('Archivo eliminado. Sigue guardado en el servidor y un administrador puede restaurarlo.')
       setParaEliminar(null)
       setMotivo('')
@@ -423,7 +425,7 @@ export function EscaneosActaDialog({ acta, open, onOpenChange, onConteo }: Props
 
   const restaurar = async (e: ActaEscaneo) => {
     try {
-      await restaurarEscaneo(acta.id, e.id)
+      await restaurarEscaneo(acta.id, e.id, tipoActa)
       toast.success('Archivo restaurado')
       await cargar(e.id)
     } catch (err) {
