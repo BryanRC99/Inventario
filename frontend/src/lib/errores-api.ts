@@ -19,6 +19,9 @@ const NOMBRES_CAMPO: Record<string, string> = {
   activos: 'Activos',
   custodia: 'Custodia',
   motivo: 'Motivo',
+  codigo_interno: 'Código interno',
+  etiqueta_origen: 'Etiqueta de origen',
+  numero_serie: 'Número de serie',
 }
 
 function aplanar(data: unknown): string[] {
