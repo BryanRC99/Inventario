@@ -74,6 +74,26 @@ class MantenimientoSerializer(serializers.ModelSerializer):
         activo_val = attrs.get('activo') or (self.instance.activo if self.instance else None)
         if activo_val:
             validar_acceso(self.context['request'].user, activo=activo_val)
+        costo = attrs.get('costo', self.instance.costo if self.instance else None)
+        if costo is not None and costo < 0:
+            raise serializers.ValidationError({'costo': 'El costo no puede ser negativo.'})
+        fecha = attrs.get('fecha', self.instance.fecha if self.instance else None)
+        proxima = attrs.get(
+            'proxima_fecha_programada',
+            self.instance.proxima_fecha_programada if self.instance else None,
+        )
+        if fecha and proxima and proxima < fecha:
+            raise serializers.ValidationError({
+                'proxima_fecha_programada': 'La fecha del próximo mantenimiento no puede ser anterior a la fecha del mantenimiento.'
+            })
+        if self.instance and 'activo' in attrs and attrs['activo'].pk != self.instance.activo_id:
+            raise serializers.ValidationError({
+                'activo': 'No se puede cambiar el activo de un mantenimiento existente; ese dato forma parte de su historial.'
+            })
+        if self.instance and 'fecha' in attrs and attrs['fecha'] != self.instance.fecha:
+            raise serializers.ValidationError({
+                'fecha': 'No se puede cambiar la fecha de un mantenimiento existente porque ya está registrada en su historial.'
+            })
         return attrs
 
     @transaction.atomic

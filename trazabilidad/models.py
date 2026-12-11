@@ -12,6 +12,8 @@ class Movimiento(models.Model):
         TRASLADO = 'traslado', 'Traslado'
         MANTENIMIENTO = 'mantenimiento', 'Mantenimiento'
         BAJA = 'baja', 'Baja'
+        CAMBIO_ESTADO = 'cambio_estado', 'Cambio de estado'
+        CAMBIO_EMPRESA = 'cambio_empresa', 'Cambio de empresa'
         ESCANEO_VALIDACION = 'escaneo_validacion', 'Escaneo de validación'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

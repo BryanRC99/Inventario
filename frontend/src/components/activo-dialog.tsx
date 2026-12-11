@@ -81,6 +81,7 @@ export function ActivoDialog({
   const mostrarEmpresa = esAdmin || empresasElegibles.length > 1
 
   const [form, setForm] = useState<ActivoInput>(valoresVacios)
+  const [motivoCambioEstado, setMotivoCambioEstado] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -106,6 +107,7 @@ export function ActivoDialog({
             }
           : valoresVacios,
       )
+      setMotivoCambioEstado('')
     }
   }, [open, activo])
 
@@ -122,7 +124,11 @@ export function ActivoDialog({
     setSubmitting(true)
 
     try {
-      await onSubmit({ ...form, especificaciones: activo?.especificaciones ?? null })
+      await onSubmit({
+        ...form,
+        especificaciones: activo?.especificaciones ?? null,
+        ...(activo && form.estado !== activo.estado ? { motivo_cambio_estado: motivoCambioEstado } : {}),
+      })
       onOpenChange(false)
     } finally {
       setSubmitting(false)
@@ -180,6 +186,17 @@ export function ActivoDialog({
                   ))}
                 </SelectContent>
               </Select>
+              {activo && form.estado !== activo.estado && (
+                <Input
+                  id="motivo_cambio_estado"
+                  value={motivoCambioEstado}
+                  onChange={(e) => setMotivoCambioEstado(e.target.value)}
+                  placeholder="Motivo obligatorio del cambio"
+                  maxLength={255}
+                  required
+                  aria-label="Motivo del cambio de estado"
+                />
+              )}
               {activo && (
                 <p className="text-xs text-muted-foreground">
                   No se puede cambiar: la categoría define el código interno del activo.

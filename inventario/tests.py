@@ -38,7 +38,7 @@ class ConsultaActivosTests(APITestCase):
     def test_lista_solo_sus_activos(self):
         r = self.client.get('/api/inventario/activos/')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual([a['codigo_interno'] for a in r.json()], ['LAP-001'])
+        self.assertEqual([a['codigo_interno'] for a in r.json()['results']], ['LAP-001'])
 
     def test_detalle_propio_si_ajeno_no(self):
         self.assertEqual(self.client.get(f'/api/inventario/activos/{self.mio.id}/').status_code, 200)

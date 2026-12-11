@@ -44,6 +44,13 @@ class PersonaSerializer(serializers.ModelSerializer):
         elif not es_admin(user):
             # Edición: un no-Admin no mueve personas entre empresas (rompería sus custodias).
             attrs.pop('empresa', None)
+        elif self.instance is not None:
+            empresa = attrs.get('empresa', self.instance.empresa)
+            if getattr(empresa, 'pk', None) != self.instance.empresa_id and self.instance.custodias.exists():
+                raise serializers.ValidationError({
+                    'empresa': 'No se puede cambiar la empresa de una persona con historial de custodias. '
+                               'El historial debe conservar la empresa original.'
+                })
         documento = attrs.get('documento')
         if attrs.get('crear_acceso_consulta') and documento:
             if Usuario.objects.filter(username=documento).exists():
@@ -61,6 +68,28 @@ class PersonaSerializer(serializers.ModelSerializer):
             password_generada = self._crear_usuario_consulta(persona)
             persona._password_generada = password_generada
 
+        return persona
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        from usuarios.models import Usuario
+
+        persona = type(instance).objects.select_for_update().get(pk=instance.pk)
+        empresa_nueva = validated_data.get('empresa', persona.empresa)
+        if getattr(empresa_nueva, 'pk', None) != persona.empresa_id and persona.custodias.exists():
+            raise serializers.ValidationError({
+                'empresa': 'No se puede cambiar la empresa de una persona con historial de custodias.'
+            })
+        attrs = {k: v for k, v in validated_data.items() if k != 'crear_acceso_consulta'}
+        persona = super().update(persona, attrs)
+        if persona.usuario_id:
+            Usuario.objects.filter(pk=persona.usuario_id).update(
+                empresa=persona.empresa,
+                area=persona.area,
+                first_name=persona.nombres,
+                last_name=persona.apellidos,
+                email=persona.email,
+            )
         return persona
 
     def _crear_usuario_consulta(self, persona):

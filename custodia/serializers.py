@@ -126,10 +126,17 @@ class CustodiaSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         from trazabilidad.utils import registrar_movimiento
+        from personas.models import Persona
+        from usuarios.alcance import validar_acceso
 
         # Bloquea la fila del activo: si dos personas asignan a la vez el mismo activo,
         # la segunda espera, vuelve a comprobar y recibe el error de custodio único.
-        Activo.objects.select_for_update().get(pk=validated_data['activo'].pk)
+        activo = Activo.objects.select_for_update().get(pk=validated_data['activo'].pk)
+        validated_data['activo'] = activo
+        if validated_data.get('persona'):
+            persona = Persona.objects.select_for_update().get(pk=validated_data['persona'].pk)
+            validated_data['persona'] = persona
+        validar_acceso(self.context['request'].user, activo, validated_data.get('persona'))
         self._comprobar_modelo(validated_data)
         validated_data.pop('ubicacion_destino', None)  # solo aplica al finalizar
 

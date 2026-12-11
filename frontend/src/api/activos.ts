@@ -56,6 +56,7 @@ export type ActivoInput = {
   ubicacion: string
   empresa: string | null
   especificaciones: Record<string, unknown> | null
+  motivo_cambio_estado?: string
 }
 
 export interface FilaValidacion {

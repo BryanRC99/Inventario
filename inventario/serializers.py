@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
 
-from usuarios.alcance import resolver_empresa_para_crear
+from usuarios.alcance import empresas_ids, resolver_empresa_para_crear
 
 from .models import Activo, Categoria, Ubicacion
 
@@ -34,6 +34,7 @@ class UbicacionSerializer(serializers.ModelSerializer):
 
 
 class ActivoSerializer(serializers.ModelSerializer):
+    motivo_cambio_estado = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=255)
     categoria_nombre = serializers.CharField(source='categoria.nombre', read_only=True)
     categoria_requiere_custodio_unico = serializers.BooleanField(
         source='categoria.requiere_custodio_unico', read_only=True
@@ -80,6 +81,7 @@ class ActivoSerializer(serializers.ModelSerializer):
             'empresa_nombre',
             'creado_por',
             'fecha_creacion',
+            'motivo_cambio_estado',
         ]
         read_only_fields = [
             'codigo_interno',
@@ -152,16 +154,25 @@ class ActivoSerializer(serializers.ModelSerializer):
                 })
 
             usuario = self.context['request'].user
+            estado_nuevo = attrs.get('estado', instancia.estado)
+            if estado_nuevo != instancia.estado:
+                motivo = (attrs.get('motivo_cambio_estado') or '').strip()
+                if not motivo:
+                    raise serializers.ValidationError({'motivo_cambio_estado': 'Indica el motivo del cambio de estado.'})
+                if estado_nuevo == Activo.Estado.DADO_DE_BAJA:
+                    raise serializers.ValidationError({'estado': 'Para dar de baja usa la opción "Dar de baja".'})
             empresa = attrs.get('empresa')
-            if (
-                (usuario.is_superuser or usuario.rol == 'admin')
-                and empresa is not None
-                and empresa.pk != instancia.empresa_id
-                and instancia.custodias.filter(fecha_fin__isnull=True).exists()
-            ):
+            empresa_cambia = 'empresa' in attrs and getattr(empresa, 'pk', None) != instancia.empresa_id
+            if empresa_cambia and usuario.rol == 'operador' and not usuario.is_superuser:
+                ids_empresa = empresas_ids(usuario) or []
+                if empresa is None or empresa.pk not in ids_empresa:
+                    raise serializers.ValidationError({
+                        'empresa': 'Solo puedes mover el activo a una empresa asignada a tu usuario.'
+                    })
+            if empresa_cambia and instancia.custodias.exists():
                 raise serializers.ValidationError({
-                    'empresa': 'No se puede cambiar la empresa de un activo con custodias activas. '
-                               'Finaliza primero sus custodias.'
+                    'empresa': 'No se puede cambiar la empresa de un activo con historial de custodias. '
+                               'El historial debe conservar la empresa original.'
                 })
 
         adquisicion = attrs.get('fecha_adquisicion', instancia.fecha_adquisicion if instancia else None)
@@ -186,6 +197,7 @@ class ActivoSerializer(serializers.ModelSerializer):
         from trazabilidad.utils import registrar_movimiento
 
         usuario = self.context['request'].user
+        validated_data.pop('motivo_cambio_estado', None)
         validated_data['creado_por'] = usuario
         validated_data['area_creador'] = usuario.area
 
@@ -203,7 +215,10 @@ class ActivoSerializer(serializers.ModelSerializer):
             tipo_evento='creacion',
             usuario=usuario,
             ubicacion_destino=activo.ubicacion,
-            observaciones='Registro inicial del activo en el sistema.',
+            observaciones=(
+                'Registro inicial del activo en el sistema. '
+                f'Estado inicial: {activo.get_estado_display()}.'
+            ),
         )
 
         return activo
@@ -213,11 +228,26 @@ class ActivoSerializer(serializers.ModelSerializer):
         from trazabilidad.utils import registrar_movimiento
 
         usuario = self.context['request'].user
-        if not (usuario.is_superuser or usuario.rol == 'admin'):
-            # Un no-Admin no puede cambiar la empresa de un activo.
+        instance = Activo.objects.select_for_update().get(pk=instance.pk)
+        motivo_estado = (validated_data.pop('motivo_cambio_estado', '') or '').strip()
+        if usuario.rol != 'operador' and not (usuario.is_superuser or usuario.rol == 'admin'):
             validated_data.pop('empresa', None)
+        empresa_anterior = instance.empresa
+        empresa_nueva = validated_data.get('empresa', empresa_anterior)
+        empresa_cambia = getattr(empresa_nueva, 'pk', None) != instance.empresa_id
+        if empresa_cambia and usuario.rol == 'operador' and not usuario.is_superuser:
+            ids_empresa = empresas_ids(usuario) or []
+            if empresa_nueva is None or empresa_nueva.pk not in ids_empresa:
+                raise serializers.ValidationError({
+                    'empresa': 'Solo puedes mover el activo a una empresa asignada a tu usuario.'
+                })
+        if empresa_cambia and instance.custodias.exists():
+            raise serializers.ValidationError({
+                'empresa': 'No se puede cambiar la empresa de un activo con historial de custodias. El historial debe conservar la empresa original.'
+            })
 
         ubicacion_anterior = instance.ubicacion
+        estado_anterior = instance.estado
         activo = super().update(instance, validated_data)
 
         if activo.ubicacion_id != ubicacion_anterior.pk:
@@ -228,5 +258,22 @@ class ActivoSerializer(serializers.ModelSerializer):
                 ubicacion_origen=ubicacion_anterior,
                 ubicacion_destino=activo.ubicacion,
                 observaciones='Cambio de ubicación al editar el activo.',
+            )
+        if activo.estado != estado_anterior:
+            registrar_movimiento(
+                activo=activo,
+                tipo_evento='cambio_estado',
+                usuario=usuario,
+                observaciones=f'{estado_anterior} → {activo.estado}: {motivo_estado}',
+            )
+        if activo.empresa_id != getattr(empresa_anterior, 'pk', None):
+            registrar_movimiento(
+                activo=activo,
+                tipo_evento='cambio_empresa',
+                usuario=usuario,
+                observaciones=(
+                    f'Cambio de empresa: {empresa_anterior or "Sin empresa"} → '
+                    f'{activo.empresa or "Sin empresa"}.'
+                ),
             )
         return activo

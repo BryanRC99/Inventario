@@ -36,7 +36,7 @@ class MultiEmpresaTests(APITestCase):
         self.client.force_authenticate(user)
         r = self.client.get(url)
         self.assertEqual(r.status_code, 200)
-        return sorted(x['nombre'] for x in r.json())
+        return sorted(x['nombre'] for x in r.json()['results'])
 
     # --- aislamiento ---
     def test_operador_una_empresa_sin_area_no_ve_ajenos(self):

@@ -149,13 +149,26 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'activos': errores_activos})
 
         custodia = attrs.get('custodia')
-        if custodia and (
-            custodia.activo_id != attrs['activo'].id
-            or custodia.persona_id != attrs['persona'].id
-        ):
+        if not custodia:
+            raise serializers.ValidationError({'custodia': 'Selecciona la custodia que respalda esta acta.'})
+        if custodia.activo_id != attrs['activo'].id or custodia.persona_id != attrs['persona'].id:
             raise serializers.ValidationError(
                 {'custodia': 'La custodia no corresponde al activo y la persona indicados.'}
             )
+        fecha_acta = attrs.get('fecha', getattr(self.instance, 'fecha', None))
+        if fecha_acta:
+            if custodia.fecha_inicio > fecha_acta:
+                raise serializers.ValidationError({'fecha': 'El acta no puede ser anterior al inicio de la custodia.'})
+            if tipo in (ActaEntrega.Tipo.ENTREGA, ActaEntrega.Tipo.TRASLADO):
+                if custodia.fecha_fin is not None:
+                    raise serializers.ValidationError({'custodia': 'La entrega o traslado requiere una custodia activa.'})
+                if attrs['activo'].estado != Activo.Estado.ACTIVO:
+                    raise serializers.ValidationError({'activo': 'Solo se puede generar una entrega para un activo en estado Activo.'})
+            elif tipo == ActaEntrega.Tipo.DEVOLUCION:
+                if custodia.fecha_fin is None:
+                    raise serializers.ValidationError({'custodia': 'La devolución requiere que la custodia ya esté finalizada.'})
+                if custodia.fecha_fin > fecha_acta:
+                    raise serializers.ValidationError({'fecha': 'El acta no puede ser anterior a la finalización de la custodia.'})
         if tipo in (ActaEntrega.Tipo.ENTREGA, ActaEntrega.Tipo.TRASLADO):
             if not (attrs.get('entregado_por_nombre') or '').strip():
                 raise serializers.ValidationError({'entregado_por_nombre': 'Indica quién entrega el activo.'})
@@ -183,6 +196,25 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
         )
         if len(bloqueados) != len(activos):
             raise serializers.ValidationError({'activos': ['Uno o más activos ya no están disponibles.']})
+        activo_principal = next(a for a in bloqueados if a.pk == validated_data['activo'].pk)
+        custodia_principal = validated_data.get('custodia')
+        if custodia_principal:
+            try:
+                custodia_principal = Custodia.objects.select_for_update().get(pk=custodia_principal.pk)
+            except Custodia.DoesNotExist:
+                raise serializers.ValidationError({'custodia': ['La custodia ya no existe.']})
+            fecha_acta = validated_data['fecha']
+            if custodia_principal.activo_id != activo_principal.pk or custodia_principal.persona_id != validated_data['persona'].pk:
+                raise serializers.ValidationError({'custodia': ['La custodia dejó de corresponder al activo y persona indicados.']})
+            if custodia_principal.fecha_inicio > fecha_acta:
+                raise serializers.ValidationError({'fecha': ['El acta no puede ser anterior al inicio de la custodia.']})
+            if validated_data['tipo'] in (ActaEntrega.Tipo.ENTREGA, ActaEntrega.Tipo.TRASLADO):
+                if custodia_principal.fecha_fin is not None or activo_principal.estado != Activo.Estado.ACTIVO:
+                    raise serializers.ValidationError({'custodia': ['La entrega requiere un activo disponible y una custodia activa.']})
+            elif validated_data['tipo'] == ActaEntrega.Tipo.DEVOLUCION:
+                if custodia_principal.fecha_fin is None or custodia_principal.fecha_fin > fecha_acta:
+                    raise serializers.ValidationError({'custodia': ['La devolución requiere una custodia finalizada antes o en la fecha del acta.']})
+            validated_data['custodia'] = custodia_principal
         if len(activos) > 1:
             persona = Persona.objects.select_for_update().get(pk=validated_data['persona'].pk)
             por_id = {activo.pk: activo for activo in bloqueados}

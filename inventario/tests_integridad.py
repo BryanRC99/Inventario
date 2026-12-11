@@ -11,7 +11,6 @@ from usuarios.models import Usuario
 
 URL = '/api/inventario/activos/'
 
-
 class IntegridadActivosTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
@@ -83,10 +82,26 @@ class IntegridadActivosTests(APITestCase):
         self.assertEqual(self.activo.estado, 'activo')
         self.assertFalse(Movimiento.objects.filter(tipo_evento='baja').exists())
 
-    def test_cambios_de_estado_normales_siguen_permitidos(self):
-        for estado in ('en_mantenimiento', 'extraviado', 'activo'):
-            r = self.client.patch(f'{URL}{self.activo.id}/', {'estado': estado}, format='json')
-            self.assertEqual(r.status_code, 200, estado)
+    def test_cambio_de_estado_exige_motivo_y_registra_movimiento(self):
+        r = self.client.patch(f'{URL}{self.activo.id}/', {'estado': 'en_mantenimiento'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('motivo_cambio_estado', r.json())
+        r = self.client.patch(
+            f'{URL}{self.activo.id}/',
+            {'estado': 'en_mantenimiento', 'motivo_cambio_estado': 'Envío a servicio técnico'},
+            format='json',
+        )
+        self.assertEqual(r.status_code, 200, r.content)
+        movimiento = Movimiento.objects.get(tipo_evento='cambio_estado')
+        self.assertIn('activo → en_mantenimiento', movimiento.observaciones)
+        self.assertIn('Envío a servicio técnico', movimiento.observaciones)
+        r = self.client.patch(
+            f'{URL}{self.activo.id}/',
+            {'estado': 'activo', 'motivo_cambio_estado': 'Equipo reparado'},
+            format='json',
+        )
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(Movimiento.objects.filter(tipo_evento='cambio_estado').count(), 2)
 
     def test_activo_dado_de_baja_no_se_modifica_ni_se_reactiva(self):
         r = self.client.post(f'{URL}{self.activo.id}/dar_de_baja/', {'motivo': 'Equipo obsoleto'}, format='json')
@@ -129,7 +144,7 @@ class IntegridadActivosTests(APITestCase):
         self.assertEqual(r.status_code, 200, r.content)
 
     # ------------------------------------------------------------------ empresa
-    def test_admin_no_cambia_la_empresa_con_custodias_activas(self):
+    def test_admin_no_cambia_la_empresa_con_historial_de_custodias(self):
         persona = Persona.objects.create(nombres='A', apellidos='B', documento='1', empresa=self.e1)
         custodia = Custodia.objects.create(activo=self.activo, persona=persona, fecha_inicio=datetime.date(2026, 1, 1))
         r = self.client.patch(f'{URL}{self.activo.id}/', {'empresa': str(self.e2.id)}, format='json')
@@ -138,7 +153,7 @@ class IntegridadActivosTests(APITestCase):
         custodia.fecha_fin = datetime.date(2026, 2, 1)
         custodia.save()
         r = self.client.patch(f'{URL}{self.activo.id}/', {'empresa': str(self.e2.id)}, format='json')
-        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.status_code, 400, r.content)
 
     # ------------------------------------------------------------------ valores y fechas
     def test_valor_negativo_y_garantia_anterior_a_la_adquisicion(self):
