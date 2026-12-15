@@ -114,8 +114,10 @@ export const TIPOS_ACTA: { value: TipoActa; label: string }[] = [
   { value: 'traslado', label: 'Traslado' },
 ]
 
-export async function listarActas(): Promise<ActaEntrega[]> {
-  const { data } = await api.get('/actas/actas/')
+export async function listarActas(incluirTodas = false): Promise<ActaEntrega[]> {
+  const { data } = await api.get('/actas/actas/', {
+    params: incluirTodas ? { creador: 'todos' } : undefined,
+  })
   return data
 }
 
@@ -136,8 +138,10 @@ export type ActaEmergenteInput = {
   observaciones: string
 }
 
-export async function listarActasEmergentes(): Promise<ActaEmergente[]> {
-  const { data } = await api.get('/actas/actas-emergentes/')
+export async function listarActasEmergentes(incluirTodas = false): Promise<ActaEmergente[]> {
+  const { data } = await api.get('/actas/actas-emergentes/', {
+    params: incluirTodas ? { creador: 'todos' } : undefined,
+  })
   return data
 }
 

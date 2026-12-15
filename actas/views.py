@@ -21,7 +21,7 @@ from usuarios.permissions import PermisoPorRol
 
 from .escaneos import ArchivoInvalido, inspeccionar, limpiar_nombre
 from .models import ActaEntrega, ActaEscaneo
-from .scoping import actas_visibles
+from .scoping import actas_creadas_por_administradores, actas_visibles
 from .serializers import ActaEmergenteSerializer, ActaEntregaSerializer, ActaEscaneoSerializer
 
 ID_ESCANEO = r'(?P<escaneo_id>[0-9a-fA-F-]{32,36})'
@@ -51,7 +51,14 @@ class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
         base = ActaEntrega.objects.filter(es_emergente=False).select_related('activo', 'persona').prefetch_related(
             'activos_vinculados__activo__categoria'
         )
-        queryset = actas_visibles(self.request.user, base).annotate(
+        queryset = actas_visibles(self.request.user, base)
+        if (
+            es_admin(self.request.user)
+            and self.action == 'list'
+            and self.request.query_params.get('creador') != 'todos'
+        ):
+            queryset = actas_creadas_por_administradores(queryset)
+        queryset = queryset.annotate(
             escaneos_count=_conteo_escaneos(),
             escaneos_total=Count('escaneos', distinct=True),
         )
@@ -349,6 +356,8 @@ class ActaEmergenteViewSet(mixins.UpdateModelMixin, ActaEntregaViewSet):
         )
         user = self.request.user
         if es_admin(user):
+            if self.action == 'list' and self.request.query_params.get('creador') != 'todos':
+                queryset = actas_creadas_por_administradores(queryset)
             return queryset
         ids = empresas_ids(user)
         if ids is None:

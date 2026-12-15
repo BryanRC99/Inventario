@@ -32,6 +32,7 @@ export default function ActasEmergentesPage() {
   const [errorCarga, setErrorCarga] = useState<ErrorCargaTipo | null>(null)
   const [busqueda, setBusqueda] = useState('')
   const [filtroRespaldo, setFiltroRespaldo] = useState<'todas' | 'pendientes' | 'respaldadas'>('todas')
+  const [incluirTodas, setIncluirTodas] = useState(false)
   const [editorAbierto, setEditorAbierto] = useState(false)
   const [editando, setEditando] = useState<ActaEmergente | null>(null)
   const [paraEliminar, setParaEliminar] = useState<ActaEmergente | null>(null)
@@ -41,7 +42,10 @@ export default function ActasEmergentesPage() {
     setLoading(true)
     setErrorCarga(null)
     try {
-      const [actasData, empresasData] = await Promise.all([listarActasEmergentes(), listarEmpresas()])
+      const [actasData, empresasData] = await Promise.all([
+        listarActasEmergentes(esAdmin && incluirTodas),
+        listarEmpresas(),
+      ])
       setActas(actasData)
       const disponibles = esAdmin
         ? empresasData
@@ -54,7 +58,7 @@ export default function ActasEmergentesPage() {
     }
   }
 
-  useEffect(() => { void cargar() }, [esAdmin, usuario?.id])
+  useEffect(() => { void cargar() }, [esAdmin, usuario?.id, incluirTodas])
 
   const pendientes = useMemo(() => actas.filter((acta) => acta.escaneos_count === 0).length, [actas])
   const filtradas = actas.filter((acta) => {
@@ -111,6 +115,16 @@ export default function ActasEmergentesPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar por equipo, código o responsable..." />
+        {esAdmin && (
+          <div className="flex gap-1" role="group" aria-label="Filtrar por creador del acta">
+            <Button size="sm" variant={!incluirTodas ? 'default' : 'outline'} onClick={() => setIncluirTodas(false)}>
+              Sistemas
+            </Button>
+            <Button size="sm" variant={incluirTodas ? 'default' : 'outline'} onClick={() => setIncluirTodas(true)}>
+              Todas las actas
+            </Button>
+          </div>
+        )}
         {([
           ['todas', `Todas (${actas.length})`],
           ['pendientes', `Pendientes (${pendientes})`],

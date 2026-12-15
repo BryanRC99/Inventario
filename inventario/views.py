@@ -395,7 +395,7 @@ class DashboardView(APIView):
 
         from custodia.models import Custodia
         from actas.models import ActaEntrega
-        from actas.scoping import actas_visibles
+        from actas.scoping import actas_creadas_por_administradores, actas_visibles
         from custodia.scoping import custodias_visibles
 
         from .scoping import activos_visibles
@@ -403,12 +403,10 @@ class DashboardView(APIView):
         activos = activos_visibles(request.user, Activo.objects.all())
         custodias = custodias_visibles(request.user, Custodia.objects.all())
 
-        actas_sin_escaneo = (
-            actas_visibles(request.user, ActaEntrega.objects.all()) 
-            .exclude(escaneos__eliminado=False)
-            .distinct()
-            .count()
-        )
+        actas_dashboard = actas_visibles(request.user, ActaEntrega.objects.all())
+        if request.user.is_superuser or request.user.rol == 'admin':
+            actas_dashboard = actas_creadas_por_administradores(actas_dashboard)
+        actas_sin_escaneo = actas_dashboard.exclude(escaneos__eliminado=False).distinct().count()
 
         limite_garantia = date.today() + timedelta(days=30)
 

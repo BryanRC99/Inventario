@@ -19,6 +19,7 @@ import { BotonEscaneos } from '@/components/boton-escaneos'
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { SearchInput } from '@/components/search-input'
 import { coincide } from '@/lib/normalizar-texto'
+import { useAuth } from '@/context/AuthContext'
 
 const BADGE_POR_TIPO: Record<TipoActa, 'default' | 'secondary' | 'outline'> = {
   entrega: 'default',
@@ -29,6 +30,8 @@ const BADGE_POR_TIPO: Record<TipoActa, 'default' | 'secondary' | 'outline'> = {
 type FiltroRespaldo = 'todas' | 'pendientes' | 'respaldadas'
 
 export default function ActasEntregaPage() {
+  const { usuario } = useAuth()
+  const esAdmin = usuario?.rol === 'admin'
   const [params, setParams] = useSearchParams()
   const filtro: FiltroRespaldo =
     params.get('respaldo') === 'pendientes' ? 'pendientes' : params.get('respaldo') === 'respaldadas' ? 'respaldadas' : 'todas'
@@ -39,11 +42,12 @@ export default function ActasEntregaPage() {
   const [busqueda, setBusqueda] = useState('')
   const [actaAEliminar, setActaAEliminar] = useState<ActaEntrega | null>(null)
   const [eliminando, setEliminando] = useState(false)
+  const [incluirTodas, setIncluirTodas] = useState(false)
 
   const cargar = () => {
     setLoading(true)
     setErrorCarga(null)
-    listarActas()
+    listarActas(esAdmin && incluirTodas)
       .then(setActas)
       .catch((err) => setErrorCarga(clasificarErrorCarga(err)))
       .finally(() => setLoading(false))
@@ -51,7 +55,7 @@ export default function ActasEntregaPage() {
 
   useEffect(() => {
     cargar()
-  }, [])
+  }, [esAdmin, incluirTodas])
 
   const actualizarConteo = (actaId: string, cantidad: number) =>
     setActas((prev) => prev.map((a) => (a.id === actaId ? { ...a, escaneos_count: cantidad } : a)))
@@ -92,6 +96,16 @@ export default function ActasEntregaPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {esAdmin && (
+          <div className="flex gap-1" role="group" aria-label="Filtrar por creador del acta">
+            <Button size="sm" variant={!incluirTodas ? 'default' : 'outline'} onClick={() => setIncluirTodas(false)}>
+              Sistemas
+            </Button>
+            <Button size="sm" variant={incluirTodas ? 'default' : 'outline'} onClick={() => setIncluirTodas(true)}>
+              Todas las actas
+            </Button>
+          </div>
+        )}
         <SearchInput
           value={busqueda}
           onChange={setBusqueda}

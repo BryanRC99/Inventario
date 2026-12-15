@@ -28,3 +28,10 @@ def actas_visibles(user, queryset):
             | Q(activos_vinculados__activo__area_creador_id=user.area_id)
         )
     return queryset.filter(q).distinct()
+
+
+def actas_creadas_por_administradores(queryset):
+    """Actas creadas por cuentas de Sistemas (rol admin o superusuario)."""
+    return queryset.filter(
+        Q(generado_por__rol='admin') | Q(generado_por__is_superuser=True)
+    )

@@ -73,7 +73,7 @@ class EscaneosBase(APITestCase):
             return Activo.objects.create(codigo_interno=f'LAP-{n:03d}', categoria=cat, nombre=f'Laptop {n}',
                                          ubicacion=ub, empresa=empresa, creado_por=cls.op, area_creador=cls.area1)
         cls.acta = ActaEntrega.objects.create(activo=activo(1, cls.A), persona=cls.persona, fecha=date.today(),
-                                              tipo='entrega', generado_por=cls.op)
+                                              tipo='entrega', generado_por=cls.admin)
         cls.acta2 = ActaEntrega.objects.create(activo=activo(2, cls.A), persona=cls.persona2, fecha=date.today(),
                                                tipo='entrega', generado_por=cls.op)
 
@@ -367,14 +367,48 @@ class AuditoriaYDashboardTests(EscaneosBase):
         def pendientes(usuario):
             return self.como(usuario).get('/api/inventario/dashboard/').json()['actas_sin_escaneo']
 
-        self.assertEqual(pendientes(self.admin), 2)
-        e = self.crear_escaneo()
         self.assertEqual(pendientes(self.admin), 1)
+        e = self.crear_escaneo()
+        self.assertEqual(pendientes(self.admin), 0)
         self.como(self.admin).delete(self.url(None, e['id']), {'motivo': 'por error de carga'}, format='json')
-        self.assertEqual(pendientes(self.admin), 2)  # un escaneo eliminado no cuenta como respaldo
+        self.assertEqual(pendientes(self.admin), 1)  # solo cuenta actas de Sistemas; un escaneo eliminado no respalda
         # cada usuario solo cuenta las actas que puede ver
         self.assertEqual(pendientes(self.op_b), 0)
         self.assertEqual(pendientes(self.consulta), 1)
+
+    def test_admin_ve_por_defecto_solo_actas_de_sistemas_y_puede_consultar_todas(self):
+        base = '/api/actas/actas/'
+        del_admin = self.como(self.admin).get(base)
+        self.assertEqual(del_admin.status_code, 200)
+        ids_sistemas = {acta['id'] for acta in del_admin.json()}
+        self.assertEqual(ids_sistemas, {str(self.acta.pk)})
+
+        todas = self.como(self.admin).get(base + '?creador=todos')
+        self.assertEqual(todas.status_code, 200)
+        ids_todas = {acta['id'] for acta in todas.json()}
+        self.assertEqual(ids_todas, {str(self.acta.pk), str(self.acta2.pk)})
+
+    def test_admin_ve_por_defecto_solo_actas_emergentes_de_sistemas(self):
+        comunes = {
+            'es_emergente': True,
+            'empresa_emergente': self.A,
+            'fecha': date.today(),
+            'tipo': 'entrega',
+            'datos_emergentes': {'partes': {'entrega': {}, 'recibe': {}}, 'activos': []},
+        }
+        de_sistemas = ActaEntrega.objects.create(**comunes, generado_por=self.admin)
+        de_operador = ActaEntrega.objects.create(**comunes, generado_por=self.op)
+
+        base = '/api/actas/actas-emergentes/'
+        default = self.como(self.admin).get(base)
+        self.assertEqual(default.status_code, 200)
+        self.assertEqual({acta['id'] for acta in default.json()}, {str(de_sistemas.pk)})
+        resumen = self.como(self.admin).get('/api/inventario/dashboard/').json()
+        self.assertEqual(resumen['actas_sin_escaneo'], 2)
+
+        todas = self.como(self.admin).get(base + '?creador=todos')
+        self.assertEqual(todas.status_code, 200)
+        self.assertEqual({acta['id'] for acta in todas.json()}, {str(de_sistemas.pk), str(de_operador.pk)})
 
 
 class ComandosTests(EscaneosBase):
