@@ -1,3 +1,5 @@
+/** Acciones de navegación para recuperarse de una pantalla de error. */
+
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'

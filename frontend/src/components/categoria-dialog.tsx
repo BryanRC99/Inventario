@@ -1,3 +1,5 @@
+/** Formulario de categoría asignada al área del usuario. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

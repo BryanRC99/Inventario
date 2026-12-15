@@ -1,3 +1,5 @@
+/** Acceso al respaldo firmado de un acta. */
+
 import { useState } from 'react'
 import { ScanLine } from 'lucide-react'
 import { Button } from '@/components/ui/button'

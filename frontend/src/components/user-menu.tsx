@@ -1,3 +1,5 @@
+/** Menú de cuenta con acceso a perfil, contraseña y cierre de sesión. */
+
 import { useState } from 'react'
 import { KeyRound, LogOut, UserCircle } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'

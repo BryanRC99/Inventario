@@ -1,3 +1,5 @@
+"""Utilidades seguras para credenciales generadas por la aplicación."""
+
 import secrets
 import string
 

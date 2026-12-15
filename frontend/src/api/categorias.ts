@@ -1,3 +1,5 @@
+/** Solicitudes del catálogo de categorías filtrado por área. */
+
 import { api } from './client'
 
 export interface Categoria {

@@ -1,3 +1,5 @@
+"""API de inicio de sesión, perfil, cierre y administración de usuarios."""
+
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,6 +21,7 @@ from .serializers import (
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
+    """Autentica cuentas con bloqueo temporal tras intentos fallidos repetidos."""
     serializer_class = CustomTokenObtainPairSerializer
 
     def post(self, request, *args, **kwargs):
@@ -82,6 +85,7 @@ class CambiarPasswordView(APIView):
 
 
 class UsuarioViewSet(viewsets.ModelViewSet):
+    """Administra cuentas y permisos de usuario; solo accesible a administración."""
     queryset = Usuario.objects.all().order_by('username')
     permission_classes = [SoloAdmin]
     http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']

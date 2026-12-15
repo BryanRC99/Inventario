@@ -1,3 +1,5 @@
+/** Pantalla temporal para secciones aún no implementadas. */
+
 import { Construction } from 'lucide-react'
 
 export default function PlaceholderPage({ titulo }: { titulo: string }) {

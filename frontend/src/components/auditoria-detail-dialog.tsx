@@ -1,3 +1,5 @@
+/** Presenta el detalle de cambios de un evento de auditoría. */
+
 import {
   Dialog,
   DialogContent,

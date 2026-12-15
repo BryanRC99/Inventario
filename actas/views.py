@@ -1,3 +1,5 @@
+"""API de actas, archivos escaneados y respaldos firmados."""
+
 import uuid
 import logging
 
@@ -43,6 +45,7 @@ def _conteo_escaneos():
 class ActaEntregaViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
                          mixins.RetrieveModelMixin, mixins.DestroyModelMixin,
                          viewsets.GenericViewSet):
+    """Genera y lista actas vinculadas a custodias sin alterar su historial."""
     serializer_class = ActaEntregaSerializer
     permission_classes = [PermisoPorRol]
     filterset_fields = ['activo', 'persona', 'tipo']

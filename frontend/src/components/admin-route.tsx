@@ -1,3 +1,5 @@
+/** Restringe pantallas administrativas al rol autorizado. */
+
 import type { ReactNode } from 'react'
 import { AccionesNavegacion } from '@/components/acciones-error'
 import { PantallaError } from '@/components/pantalla-error'

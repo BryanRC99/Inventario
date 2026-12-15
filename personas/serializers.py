@@ -1,3 +1,5 @@
+"""Validación de personas y creación opcional de cuentas de consulta."""
+
 from django.db import transaction
 from rest_framework import serializers
 

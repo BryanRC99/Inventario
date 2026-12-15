@@ -1,3 +1,5 @@
+/** Solicitudes de consulta y administración de personas. */
+
 import { api } from './client'
 
 export interface Persona {

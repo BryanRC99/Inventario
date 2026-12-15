@@ -1,3 +1,5 @@
+/** Solicitudes del catálogo de ubicaciones. */
+
 import { api } from './client'
 
 export type TipoUbicacion = 'sede' | 'piso' | 'oficina' | 'bodega'

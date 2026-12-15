@@ -1,3 +1,5 @@
+"""Captura cambios de modelos y genera eventos de auditoría automáticamente."""
+
 from django.db.models.signals import post_delete, post_save, pre_save
 
 from .utils import calcular_cambios, registrar_auditoria
@@ -8,6 +10,7 @@ _ESTADOS_PREVIOS = {}
 
 
 def _obtener_valores(instance):
+    """Captura campos auditables sin incluir secretos ni valores automáticos."""
     return {field.name: getattr(instance, field.name) for field in instance._meta.fields}
 
 
@@ -21,6 +24,7 @@ def _pre_save(sender, instance, **kwargs):
 
 
 def _post_save(sender, instance, created, **kwargs):
+    """Registra la creación o edición del objeto después de guardarlo."""
     nombre_modelo = sender.__name__
 
     if created:
@@ -46,6 +50,7 @@ def _post_save(sender, instance, created, **kwargs):
 
 
 def _post_delete(sender, instance, **kwargs):
+    """Conserva en auditoría la identidad y representación del objeto eliminado."""
     registrar_auditoria(
         accion='eliminar',  
         modelo=sender.__name__,
@@ -55,6 +60,7 @@ def _post_delete(sender, instance, **kwargs):
 
 
 def conectar_auditoria(modelos):
+    """Conecta las señales de auditoría a los modelos indicados por la aplicación."""
     for modelo in modelos:
         pre_save.connect(_pre_save, sender=modelo, weak=False)
         post_save.connect(_post_save, sender=modelo, weak=False)

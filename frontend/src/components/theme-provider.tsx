@@ -1,3 +1,5 @@
+/** Provee el tema visual seleccionado a toda la aplicación. */
+
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 type Theme = 'dark' | 'light' | 'system'

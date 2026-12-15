@@ -1,3 +1,5 @@
+/** Solicitudes para actualizar datos del perfil y contraseña. */
+
 import { api } from './client'
 
 export type PerfilInput = {

@@ -1,3 +1,5 @@
+"""Representación y validación de movimientos y mantenimientos."""
+
 from django.db import transaction
 from rest_framework import serializers
 
@@ -39,6 +41,7 @@ class MovimientoSerializer(serializers.ModelSerializer):
         read_only_fields = ['usuario', 'fecha_hora']
 
     def create(self, validated_data):
+        """Asocia el movimiento al usuario autenticado para conservar su autoría."""
         validated_data['usuario'] = self.context['request'].user
         return super().create(validated_data)
 
@@ -69,6 +72,7 @@ class MantenimientoSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
+        """Valida permiso, costo y fechas sin permitir cambiar datos históricos."""
         from usuarios.alcance import validar_acceso
 
         activo_val = attrs.get('activo') or (self.instance.activo if self.instance else None)
@@ -98,6 +102,7 @@ class MantenimientoSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        """Guarda el mantenimiento y registra su evento en el historial del activo."""
         from .utils import registrar_movimiento
 
         mantenimiento = super().create(validated_data)

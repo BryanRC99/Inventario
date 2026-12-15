@@ -1,3 +1,5 @@
+"""API de custodias con consultas restringidas al alcance del usuario."""
+
 from django.db.models import Q
 from rest_framework import viewsets
 
@@ -8,6 +10,7 @@ from .serializers import CustodiaSerializer
 
 
 class CustodiaViewSet(viewsets.ModelViewSet):
+    """Administra asignaciones y cierres dentro del alcance permitido por rol."""
     serializer_class = CustodiaSerializer
     permission_classes = [PermisoPorRol]
     filterset_fields = ['activo', 'persona']

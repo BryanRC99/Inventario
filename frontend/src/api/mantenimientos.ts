@@ -1,3 +1,5 @@
+/** Solicitudes de consulta y registro de mantenimientos. */
+
 import { api } from './client'
 import type { Pagina } from './paginacion'
 

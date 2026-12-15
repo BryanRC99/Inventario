@@ -1,3 +1,5 @@
+/** Resumen de indicadores calculados dentro del alcance del usuario. */
+
 import { useEffect, useState } from 'react'
 import { Boxes, ClipboardList, Wrench, AlertTriangle, FileWarning } from 'lucide-react'
 import { Cell, Pie, PieChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'

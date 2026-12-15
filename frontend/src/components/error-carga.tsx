@@ -1,3 +1,5 @@
+/** Contenedor de error de carga con acción para reintentar. */
+
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PantallaError } from '@/components/pantalla-error'

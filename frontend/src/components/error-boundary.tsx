@@ -1,3 +1,5 @@
+/** Captura errores de renderizado para evitar una pantalla en blanco. */
+
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { PantallaError } from '@/components/pantalla-error'

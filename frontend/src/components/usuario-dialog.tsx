@@ -1,3 +1,5 @@
+/** Formulario para crear y editar cuentas con sus roles y alcances. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

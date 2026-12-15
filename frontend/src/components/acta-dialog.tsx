@@ -1,3 +1,5 @@
+/** Formulario para crear actas de entrega, devolución o traslado. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'

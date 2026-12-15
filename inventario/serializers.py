@@ -1,3 +1,5 @@
+"""Validación de activos y aplicación de reglas de integridad del inventario."""
+
 import re
 from decimal import Decimal
 
@@ -10,6 +12,7 @@ from .models import Activo, Categoria, Ubicacion
 
 
 class CategoriaSerializer(serializers.ModelSerializer):
+    """Crea y edita categorías sin permitir cambiar el área propietaria."""
     area_nombre = serializers.CharField(source='area.nombre', read_only=True)
 
     class Meta:
@@ -58,6 +61,7 @@ class UbicacionSerializer(serializers.ModelSerializer):
 
 
 class ActivoSerializer(serializers.ModelSerializer):
+    """Valida activos y registra sus cambios con las reglas del inventario."""
     motivo_cambio_estado = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=255)
     categoria_nombre = serializers.CharField(source='categoria.nombre', read_only=True)
     categoria_requiere_custodio_unico = serializers.BooleanField(
@@ -172,6 +176,7 @@ class ActivoSerializer(serializers.ModelSerializer):
         return (value or '').strip()
 
     def validate(self, attrs):
+        """Aplica integridad de estado, categoría, empresa, fechas y custodias."""
         attrs = super().validate(attrs)
         instancia = self.instance
 
@@ -230,6 +235,7 @@ class ActivoSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        """Genera el código interno y registra el ingreso inicial en una transacción."""
         from trazabilidad.utils import registrar_movimiento
 
         usuario = self.context['request'].user
@@ -261,6 +267,7 @@ class ActivoSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        """Registra movimientos cuando cambian ubicación, estado o empresa."""
         from trazabilidad.utils import registrar_movimiento
 
         usuario = self.context['request'].user

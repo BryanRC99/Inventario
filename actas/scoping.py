@@ -1,3 +1,5 @@
+"""Reglas compartidas para limitar actas y sus documentos al usuario."""
+
 from django.db.models import Q
 
 from usuarios.alcance import es_admin, filtrar_por_empresas, ve_todo_en_sus_empresas

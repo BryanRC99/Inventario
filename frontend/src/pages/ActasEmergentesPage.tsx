@@ -1,3 +1,5 @@
+/** Gestión de actas independientes que no alteran activos ni custodias. */
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FileText, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'

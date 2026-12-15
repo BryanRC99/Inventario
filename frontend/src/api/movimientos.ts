@@ -1,3 +1,5 @@
+/** Solicitudes de consulta al historial de movimientos. */
+
 import { api } from './client'
 import type { Pagina } from './paginacion'
 

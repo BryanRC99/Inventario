@@ -1,3 +1,5 @@
+/** Selector de tamaño y código que se imprimirá en las etiquetas. */
+
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {

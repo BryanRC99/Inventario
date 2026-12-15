@@ -1,7 +1,14 @@
+"""Reglas centrales de acceso por rol, empresa y vínculo entre registros.
+
+Los viewsets, serializadores y servicios deben reutilizar estas funciones para
+que la validación de una operación coincida con lo que el usuario puede ver.
+"""
+
 from rest_framework import serializers
 
 
 def es_admin(user):
+    """Indica si la cuenta tiene el alcance global reservado a administración."""
     return bool(user.is_superuser or user.rol == 'admin')
 
 
@@ -69,6 +76,7 @@ def resolver_empresa_para_crear(user, elegida):
 
 
 def validar_acceso(user, activo=None, persona=None):
+    """Valida que activo y persona sean visibles y pertenezcan a la misma empresa."""
     from inventario.models import Activo
     from inventario.scoping import activos_visibles
     from personas.models import Persona

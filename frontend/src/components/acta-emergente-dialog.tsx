@@ -1,3 +1,5 @@
+/** Formulario para generar actas manuales sin modificar el inventario. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Plus, Search, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'

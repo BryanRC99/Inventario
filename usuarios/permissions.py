@@ -1,3 +1,5 @@
+"""Permisos DRF que aplican los roles del sistema a cada endpoint."""
+
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
@@ -10,6 +12,7 @@ class PermisoPorRol(BasePermission):
     """
     
     def has_permission(self, request, view):
+        """Permite lectura autenticada, escritura a operadores/admin y borrado solo admin."""
         user = request.user
         if not user or not user.is_authenticated:
             return False
@@ -31,6 +34,7 @@ class SoloAdmin(BasePermission):
     """
 
     def has_permission(self, request, view):
+        """Bloquea toda consulta del módulo para cualquier rol distinto de administración."""
         user = request.user
         if not user or not user.is_authenticated:
             return False
@@ -44,6 +48,7 @@ class LecturaTodosEscribeAdmin(BasePermission):
     """
 
     def has_permission(self, request, view):
+        """Permite lectura autenticada y reserva todas las escrituras a administración."""
         user = request.user
         if not user or not user.is_authenticated:
             return False
@@ -57,6 +62,7 @@ class LecturaTodosEscribeAdmin(BasePermission):
 class PermisoPorRolSinConsulta(PermisoPorRol):
     """Igual que PermisoPorRol, pero el rol 'consulta' no puede ni leer."""
     def has_permission(self, request, view):
+        """Aplica los permisos CRUD y excluye expresamente al rol de consulta."""
         if not super().has_permission(request, view):
             return False
         user = request.user
@@ -65,6 +71,7 @@ class PermisoPorRolSinConsulta(PermisoPorRol):
 
 class LecturaStaffEscribeAdmin(LecturaTodosEscribeAdmin):
     def has_permission(self, request, view):
+        """Permite lectura a usuarios internos, pero no a cuentas de consulta."""
         if not super().has_permission(request, view):
             return False
         user = request.user

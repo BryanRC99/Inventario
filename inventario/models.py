@@ -1,3 +1,5 @@
+"""Modelos de categorías, ubicaciones y activos del inventario."""
+
 import uuid
 
 from django.conf import settings
@@ -7,6 +9,7 @@ from django.db.models.functions import Lower
 
 
 class Categoria(models.Model):
+    """Tipo de activo propiedad de un área; su prefijo determina el código interno."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nombre = models.CharField(max_length=100)
     area = models.ForeignKey(
@@ -35,6 +38,7 @@ class Categoria(models.Model):
 
 
 class Ubicacion(models.Model):
+    """Ubicación física que puede formar parte de una jerarquía de sedes y oficinas."""
     class Tipo(models.TextChoices):
         SEDE = 'sede', 'Sede'
         PISO = 'piso', 'Piso'
@@ -63,6 +67,7 @@ class Ubicacion(models.Model):
 
 
 class Activo(models.Model):
+    """Registro maestro de un equipo y su estado actual dentro del inventario."""
     class Estado(models.TextChoices):
         ACTIVO = 'activo', 'Activo'
         EN_MANTENIMIENTO = 'en_mantenimiento', 'En mantenimiento'

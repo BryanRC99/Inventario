@@ -1,3 +1,5 @@
+"""Modelos de actas, activos incluidos y respaldos escaneados."""
+
 import uuid
 
 from django.conf import settings
@@ -9,6 +11,7 @@ from .almacenamiento import almacen_privado
 
 
 class ActaEntrega(models.Model):
+    """Documento PDF de entrega, devolución, traslado o registro emergente."""
     class Tipo(models.TextChoices):
         ENTREGA = 'entrega', 'Entrega'
         DEVOLUCION = 'devolucion', 'Devolución' 

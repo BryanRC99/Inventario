@@ -1,3 +1,5 @@
+/** Detalle de un activo asignado al usuario de consulta. */
+
 import { BotonEscaneos } from '@/components/boton-escaneos'
 import { FileText } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'

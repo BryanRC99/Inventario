@@ -1,3 +1,5 @@
+/** Administración de cuentas, roles, áreas y empresas autorizadas. */
+
 import { useEffect, useState } from 'react'
 import { Plus, Pencil } from 'lucide-react'
 import { toast } from 'sonner'

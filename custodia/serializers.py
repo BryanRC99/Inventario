@@ -1,3 +1,5 @@
+"""Valida asignación, reasignación y cierre de custodias."""
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -9,6 +11,7 @@ import copy
 
 
 class CustodiaSerializer(serializers.ModelSerializer):
+    """Valida asignaciones, fechas y cierre sin romper el historial de custodia."""
     activo_nombre = serializers.CharField(source='activo.nombre', read_only=True)
     activo_codigo = serializers.CharField(source='activo.codigo_interno', read_only=True)
     activo_ubicacion = serializers.UUIDField(source='activo.ubicacion_id', read_only=True)
@@ -43,6 +46,7 @@ class CustodiaSerializer(serializers.ModelSerializer):
         ]
 
     def get_activa(self, obj):
+        """Expone como activa toda custodia que todavía no tenga fecha de cierre."""
         return obj.fecha_fin is None
 
     CAMPOS_NO_MODELO = {'ubicacion_destino'}
@@ -55,6 +59,7 @@ class CustodiaSerializer(serializers.ModelSerializer):
     )
 
     def validate(self, attrs):
+        """Impide editar titulares existentes y valida acceso, fechas y estado del activo."""
         instancia = self.instance
 
         # Bloquear la edición si la custodia ya está finalizada
@@ -91,6 +96,7 @@ class CustodiaSerializer(serializers.ModelSerializer):
         return attrs
 
     def _validar_fechas(self, attrs):
+        """Rechaza fechas futuras y cierres anteriores al inicio de la custodia."""
         instancia = self.instance
         hoy = timezone.localdate()
         inicio = attrs.get('fecha_inicio', instancia.fecha_inicio if instancia else None)
@@ -125,6 +131,7 @@ class CustodiaSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        """Crea la custodia bajo bloqueo y registra el movimiento y ubicación resultantes."""
         from trazabilidad.utils import registrar_movimiento
         from personas.models import Persona
         from usuarios.alcance import validar_acceso
@@ -175,6 +182,7 @@ class CustodiaSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        """Actualiza el cierre sin alterar titular, activo ni historial de asignación."""
         from trazabilidad.utils import registrar_movimiento
 
         # 'ubicacion_destino' no es un campo del modelo Custodia, así que

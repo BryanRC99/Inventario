@@ -1,9 +1,12 @@
+"""Modelo de departamentos internos usados para organizar accesos y activos."""
+
 import uuid
 
 from django.db import models
 
 
 class Area(models.Model):
+    """Departamento interno usado para asignar responsabilidades y catálogos."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nombre = models.CharField(max_length=100, unique=True)
     descripcion = models.CharField(max_length=255, blank=True)

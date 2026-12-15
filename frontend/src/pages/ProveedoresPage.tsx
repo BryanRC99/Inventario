@@ -1,3 +1,5 @@
+/** Consulta y mantenimiento del catálogo de proveedores. */
+
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'

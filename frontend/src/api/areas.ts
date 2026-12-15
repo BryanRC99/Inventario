@@ -1,3 +1,5 @@
+/** Solicitudes del catálogo de áreas. */
+
 import { api } from './client'
 
 export interface Area {

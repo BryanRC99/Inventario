@@ -1,3 +1,5 @@
+"""Modelo de asignaciones con reglas de fecha e integridad del historial."""
+
 import uuid
 
 from django.core.exceptions import ValidationError
@@ -5,6 +7,7 @@ from django.db import models
 
 
 class Custodia(models.Model):
+    """Asignación histórica de un activo a una persona o a un área."""
     class Tipo(models.TextChoices):
         PRINCIPAL = 'principal', 'Principal'
         SECUNDARIO = 'secundario', 'Secundario'
@@ -22,7 +25,7 @@ class Custodia(models.Model):
     )
     area = models.ForeignKey(
         'areas.Area',
-        on_delete=models.PROTECT,  # Cambiado a PROTECT
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name='custodias',

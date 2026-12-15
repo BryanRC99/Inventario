@@ -1,3 +1,5 @@
+/** Administración de categorías pertenecientes al área del usuario. */
+
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'

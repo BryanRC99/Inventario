@@ -1,3 +1,5 @@
+/** Asignación, reasignación, consulta y cierre de custodias. */
+
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Eye, CheckCircle2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'

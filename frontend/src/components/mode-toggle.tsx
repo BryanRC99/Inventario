@@ -1,3 +1,5 @@
+/** Control para cambiar entre temas visuales. */
+
 import { Moon, Sun } from 'lucide-react'
 import {
   DropdownMenu,

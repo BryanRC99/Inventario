@@ -1,3 +1,5 @@
+/** Registro, consulta, cambio de estado e informes de activos. */
+
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Pencil, Eye, Tag, PackageX, Upload, FileSpreadsheet, FileText, FilterX, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'

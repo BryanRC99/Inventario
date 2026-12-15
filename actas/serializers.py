@@ -1,3 +1,5 @@
+"""Validación, generación de PDF y representación de actas reales y emergentes."""
+
 from io import BytesIO
 
 from django.core.files.base import ContentFile
@@ -30,6 +32,7 @@ TIPOS_EMERGENTES = {
 MAX_ACTIVOS_POR_ACTA = 50
 
 def generar_pdf_acta(acta):
+    """Genera el documento PDF a partir de los datos guardados en el acta."""
     logo_path = Path(settings.BASE_DIR) / 'static' / 'logovyv.png'
     logo_uri = logo_path.as_uri() if logo_path.exists() else None
 
@@ -40,6 +43,7 @@ def generar_pdf_acta(acta):
 
 
 class ActaEntregaSerializer(serializers.ModelSerializer):
+    """Valida y serializa actas ligadas a custodias y activos registrados."""
     activo = serializers.PrimaryKeyRelatedField(queryset=Activo.objects.all(), required=True)
     persona = serializers.PrimaryKeyRelatedField(queryset=Persona.objects.all(), required=True)
     activo_nombre = serializers.CharField(source='activo.nombre', read_only=True)
@@ -115,6 +119,7 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
+        """Comprueba que el acta real corresponda a custodias y activos seleccionados."""
         from usuarios.alcance import validar_acceso
         from inventario.models import Activo
         from custodia.models import Custodia
@@ -182,6 +187,7 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        """Guarda acta, vínculos de activos y documento de forma coordinada."""
         from inventario.models import Activo
         from personas.models import Persona
         from custodia.models import Custodia
@@ -267,6 +273,7 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
 
 
 class ActaEmergenteSerializer(serializers.ModelSerializer):
+    """Administra actas independientes que no cambian activos ni custodias."""
     empresa_emergente = serializers.PrimaryKeyRelatedField(queryset=Empresa.objects.all())
     datos_emergentes = serializers.JSONField()
     activo = serializers.SerializerMethodField()
@@ -359,6 +366,7 @@ class ActaEmergenteSerializer(serializers.ModelSerializer):
         return TIPOS_EMERGENTES.get(obj.tipo, obj.get_tipo_display())
 
     def validate(self, attrs):
+        """Valida los datos manuales del acta emergente sin afectar el inventario."""
         from empresas.models import Empresa
         from inventario.scoping import activos_visibles
 
@@ -485,6 +493,7 @@ class ActaEmergenteSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        """Crea el acta emergente y genera su PDF sin modificar activos ni custodias."""
         user = self.context['request'].user
         partes = validated_data['datos_emergentes']['partes']
         instance = ActaEntrega.objects.create(
@@ -502,6 +511,7 @@ class ActaEmergenteSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        """Actualiza los datos del acta emergente y regenera su PDF."""
         archivo_anterior = instance.pdf.name if instance.pdf else None
         almacen_anterior = instance.pdf.storage if instance.pdf else None
         partes = validated_data.get('datos_emergentes', instance.datos_emergentes)['partes']

@@ -1,3 +1,5 @@
+/** Consulta paginada del historial de movimientos de activos. */
+
 import { useEffect, useState } from 'react'
 import { ErrorCarga } from '@/components/error-carga'
 import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'

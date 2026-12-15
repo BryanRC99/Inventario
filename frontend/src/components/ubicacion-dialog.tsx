@@ -1,3 +1,5 @@
+/** Formulario para registrar ubicaciones y su relación jerárquica. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

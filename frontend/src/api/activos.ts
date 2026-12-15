@@ -1,3 +1,5 @@
+/** Solicitudes de activos, importación, etiquetas y reportes. */
+
 import { api } from './client'
 
 export type EstadoActivo = 'activo' | 'en_mantenimiento' | 'dado_de_baja' | 'extraviado'

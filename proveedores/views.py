@@ -1,3 +1,5 @@
+"""API para consultar y administrar proveedores."""
+
 from rest_framework import viewsets
 
 from usuarios.permissions import PermisoPorRolSinConsulta

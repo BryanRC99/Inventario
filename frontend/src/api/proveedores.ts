@@ -1,3 +1,5 @@
+/** Solicitudes del catálogo de proveedores. */
+
 import { api } from './client'
 
 export interface Proveedor {

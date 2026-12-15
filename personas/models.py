@@ -1,9 +1,12 @@
+"""Personas que pueden recibir activos como custodios."""
+
 import uuid
 
 from django.db import models
 
 
 class Persona(models.Model):
+    """Persona que puede recibir activos como custodio dentro de una empresa."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nombres = models.CharField(max_length=100)

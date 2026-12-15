@@ -1,3 +1,5 @@
+"""Validación ecuatoriana del RUC y datos de proveedores."""
+
 import uuid
 
 from django.core.exceptions import ValidationError
@@ -6,6 +8,7 @@ from django.db import models
 
 
 def validar_ruc_ecuador(value):
+    """Valida longitud, tipo de contribuyente y dígito verificador del RUC."""
 
     if not value.isdigit():
         raise ValidationError('El RUC debe contener únicamente números.')
@@ -75,6 +78,7 @@ def validar_ruc_ecuador(value):
 
 
 class Proveedor(models.Model):
+    """Proveedor referenciado por los activos y sus mantenimientos."""
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,

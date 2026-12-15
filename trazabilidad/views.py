@@ -1,3 +1,5 @@
+"""API de historial y mantenimiento con filtros por rol y empresa."""
+
 from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
@@ -45,6 +47,7 @@ def _filtrar_por_rol(user, base):
 
 
 class MovimientoViewSet(viewsets.ReadOnlyModelViewSet):
+    """Consulta movimientos históricos según el acceso del usuario a cada activo."""
     serializer_class = MovimientoSerializer
     permission_classes = [PermisoPorRol]
     filterset_fields = ['activo', 'tipo_evento']
@@ -64,6 +67,7 @@ class MovimientoViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class MantenimientoViewSet(viewsets.ModelViewSet):
+    """Registra y consulta mantenimientos dentro del alcance del activo."""
     serializer_class = MantenimientoSerializer
     permission_classes = [PermisoPorRol]
     filterset_fields = ['activo']

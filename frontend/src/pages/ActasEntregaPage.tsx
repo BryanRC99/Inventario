@@ -1,3 +1,5 @@
+/** Historial de actas vinculadas a custodias y activos registrados. */
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FileText, Trash2 } from 'lucide-react'

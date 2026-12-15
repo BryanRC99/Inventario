@@ -1,3 +1,5 @@
+"""Funciones para normalizar nombres y guardar logotipos por empresa."""
+
 import unicodedata
 from pathlib import Path
 

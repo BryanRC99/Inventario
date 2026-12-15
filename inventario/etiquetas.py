@@ -1,3 +1,5 @@
+"""Generación de códigos QR y documentos PDF para etiquetas de activos."""
+
 import base64
 import io
 from pathlib import Path

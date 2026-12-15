@@ -1,9 +1,12 @@
+"""Consultas de activos visibles, con límites por rol, área y empresa."""
+
 from django.db.models import Q
 
 from usuarios.alcance import es_admin, filtrar_por_empresas, ve_todo_en_sus_empresas
 
 
 def activos_visibles(user, queryset):
+    """Aplica el alcance del usuario sin permitir que un filtro lo amplíe."""
     if es_admin(user):
         return queryset
 

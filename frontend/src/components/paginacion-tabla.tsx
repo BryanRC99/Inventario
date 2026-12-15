@@ -1,3 +1,5 @@
+/** Controles de navegación reutilizables para tablas paginadas. */
+
 import { Button } from '@/components/ui/button'
 
 interface PaginacionTablaProps {

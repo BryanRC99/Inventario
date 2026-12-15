@@ -1,3 +1,5 @@
+/** Solicitudes del catálogo de empresas. */
+
 import { api } from './client'
 
 export interface Empresa {

@@ -1,3 +1,5 @@
+/** Formulario de cambio de contraseña con validación local y del servidor. */
+
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'

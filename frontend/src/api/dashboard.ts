@@ -1,3 +1,5 @@
+/** Solicitudes de indicadores del panel principal. */
+
 import { api } from './client'
 
 export interface DashboardData {

@@ -1,3 +1,5 @@
+/** Presenta una sola vez las credenciales generadas para una cuenta. */
+
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'

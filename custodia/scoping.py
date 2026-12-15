@@ -1,9 +1,12 @@
+"""Consulta de custodias visibles según rol, empresa y área responsable."""
+
 from django.db.models import Q
 
 from usuarios.alcance import es_admin, filtrar_por_empresas, ve_todo_en_sus_empresas
 
 
 def custodias_visibles(user, queryset):
+    """Devuelve custodias autorizadas; el rol consulta solo ve las propias."""
     if es_admin(user):
         return queryset
 

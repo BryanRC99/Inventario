@@ -1,3 +1,5 @@
+/** Formulario para crear o editar una empresa. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

@@ -1,3 +1,5 @@
+/** Búsqueda paginada de eventos por persona, acción, registro e IP. */
+
 import { useCallback, useEffect, useState } from 'react'
 import { Eye } from 'lucide-react'
 import { ErrorCarga } from '@/components/error-carga'

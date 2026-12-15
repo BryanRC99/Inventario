@@ -1,3 +1,5 @@
+/** Navegación principal según las secciones disponibles. */
+
 import { NavLink } from 'react-router-dom'
 import {
   Boxes,

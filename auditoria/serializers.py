@@ -1,3 +1,5 @@
+"""Campos de lectura para consultar los eventos de auditoría."""
+
 from rest_framework import serializers
 
 from .models import RegistroAuditoria

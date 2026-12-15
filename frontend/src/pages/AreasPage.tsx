@@ -1,3 +1,5 @@
+/** Administración de áreas internas y sus ubicaciones por defecto. */
+
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'

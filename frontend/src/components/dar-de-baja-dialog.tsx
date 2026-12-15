@@ -1,3 +1,5 @@
+/** Confirmación y motivo requerido para dar de baja un activo. */
+
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

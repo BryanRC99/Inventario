@@ -1,3 +1,5 @@
+/** Formulario para configurar un área y su ubicación por defecto. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

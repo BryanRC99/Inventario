@@ -1,3 +1,5 @@
+/** Formulario de alta y edición de proveedores. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

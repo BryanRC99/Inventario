@@ -1,3 +1,5 @@
+/** Formulario de inicio de sesión y presentación de bloqueos por intentos fallidos. */
+
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'

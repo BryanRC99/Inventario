@@ -1,3 +1,5 @@
+"""API de activos, catálogo, importación, reportes y dashboard."""
+
 from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -19,6 +21,7 @@ class ActivoPagination(PageNumberPagination):
     page_size_query_param = None
 
 class CategoriaViewSet(viewsets.ModelViewSet):
+    """Administra únicamente categorías pertenecientes al área del usuario."""
     serializer_class = CategoriaSerializer
     permission_classes = [PermisoPorRolSinConsulta]
 
@@ -34,6 +37,7 @@ class UbicacionViewSet(viewsets.ModelViewSet):
     permission_classes = [PermisoPorRolSinConsulta]
     
 class ActivoViewSet(viewsets.ModelViewSet):
+    """Expone operaciones de activos respetando alcance, historial y validaciones."""
     serializer_class = ActivoSerializer
     permission_classes = [PermisoPorRolSinConsulta]
     filterset_class = ActivoFilter
@@ -394,6 +398,7 @@ class ActivoViewSet(viewsets.ModelViewSet):
 
 
 class DashboardView(APIView):
+    """Entrega indicadores calculados sobre los registros visibles para el usuario."""
     """GET /api/inventario/dashboard/ -> números y gráficas del panel principal."""
 
     permission_classes = [IsAuthenticated]

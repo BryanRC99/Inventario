@@ -1,3 +1,5 @@
+"""API de personas limitada por el alcance de empresas del usuario."""
+
 from rest_framework import viewsets
 
 from usuarios.permissions import PermisoPorRolSinConsulta
@@ -8,6 +10,7 @@ from .serializers import PersonaSerializer
 
 
 class PersonaViewSet(viewsets.ModelViewSet):
+    """Administra personas visibles en las empresas autorizadas al usuario."""
     serializer_class = PersonaSerializer
     permission_classes = [PermisoPorRolSinConsulta]
 

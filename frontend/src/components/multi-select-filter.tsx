@@ -1,3 +1,5 @@
+/** Selector múltiple para filtros de tablas. */
+
 import { ChevronDown } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { buttonVariants } from '@/components/ui/button'

@@ -1,3 +1,5 @@
+/** Vista de solo lectura de los activos asignados al usuario de consulta. */
+
 import { useEffect, useState } from 'react'
 import { Eye } from 'lucide-react'
 import { ErrorCarga } from '@/components/error-carga'

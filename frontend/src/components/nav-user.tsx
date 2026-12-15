@@ -1,3 +1,5 @@
+/** Acciones de navegación relacionadas con la cuenta del usuario. */
+
 import { useState } from 'react'
 import { ChevronsUpDown, KeyRound, LogOut, UserCircle } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'

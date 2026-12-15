@@ -1,3 +1,5 @@
+/** Formulario de activos con validaciones y reglas del estado actual. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'

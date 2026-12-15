@@ -1,3 +1,5 @@
+"""Serializa valores y registra cambios auditables sin guardar secretos."""
+
 from .middleware import get_current_request, obtener_ip
 from .models import RegistroAuditoria
 
@@ -13,6 +15,7 @@ def _serializar_valor(valor):
 
 
 def calcular_cambios(anterior: dict, nuevo: dict):
+    """Devuelve solo los valores modificados y omite campos secretos o automáticos."""
     cambios = {}
     for campo, valor_nuevo in nuevo.items():
         if campo in CAMPOS_EXCLUIDOS:
@@ -27,6 +30,7 @@ def calcular_cambios(anterior: dict, nuevo: dict):
 
 
 def registrar_auditoria(accion, modelo='', objeto_id='', objeto_repr='', cambios=None, usuario=None):
+    """Crea un registro de auditoría con el actor y el contexto de la solicitud."""
     request = get_current_request()
 
     if usuario is None and request is not None:

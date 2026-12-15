@@ -1,3 +1,5 @@
+/** Formulario de asignación con búsqueda paginada de activos. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button'

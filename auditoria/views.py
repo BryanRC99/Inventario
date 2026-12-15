@@ -1,3 +1,5 @@
+"""Consulta paginada y filtrada de los registros de auditoría."""
+
 import django_filters
 from django.db.models import CharField, Q
 from django.db.models.functions import Cast
@@ -44,6 +46,7 @@ class RegistroAuditoriaFilter(django_filters.FilterSet):
 
 
 class RegistroAuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
+    """Permite consultar auditoría sin modificar sus eventos históricos."""
     """
     Solo lectura, solo Admin. Filtrable por:
     ?usuario_username=juan  ?accion=editar  ?modelo=Activo

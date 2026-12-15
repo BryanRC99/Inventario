@@ -1,3 +1,5 @@
+"""Enrutamiento principal del backend: conecta autenticación y módulos de la API."""
+
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin

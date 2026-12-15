@@ -1,3 +1,5 @@
+"""Validación y exposición del catálogo de proveedores."""
+
 from rest_framework import serializers
 
 from .models import Proveedor

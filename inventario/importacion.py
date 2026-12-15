@@ -1,3 +1,5 @@
+"""Plantillas Excel, validación por fila e importación de activos."""
+
 import unicodedata
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -50,6 +52,7 @@ FILAS_VACIAS_TOLERADAS = 2000  # filas vacías (con formato) que se toleran leer
 
 
 def _limpiar(valor):
+    """Convierte celdas de Excel a texto sin perder identificadores numéricos."""
     if valor is None:
         return ''
     # Excel guarda los números como decimales: 123456 llega como 123456.0.
@@ -59,6 +62,7 @@ def _limpiar(valor):
 
 
 def _normalizar(texto):
+    """Normaliza texto para comparar catálogos ignorando tildes y espacios extra."""
     texto = _limpiar(texto).lower()
     texto = unicodedata.normalize('NFD', texto)
     texto = ''.join(c for c in texto if unicodedata.category(c) != 'Mn')
@@ -80,6 +84,7 @@ _ENCABEZADOS_ANTERIORES = _ENCABEZADOS_ESPERADOS[:-2]
 
 
 def generar_plantilla_excel(area_id):
+    """Crea la plantilla de importación con catálogos disponibles para el área."""
     wb = Workbook()
 
     # --- Hoja 1: plantilla para llenar ---
@@ -161,6 +166,7 @@ def generar_plantilla_excel(area_id):
 
 
 def _parsear_fecha(valor):
+    """Convierte una celda Excel a fecha y devuelve un mensaje si el formato no sirve."""
     if valor is None or _limpiar(valor) == '':
         return None, None
     if isinstance(valor, datetime):

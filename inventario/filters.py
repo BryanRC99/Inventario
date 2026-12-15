@@ -1,3 +1,5 @@
+"""Filtros de activos con límites de consulta y permisos aplicados por usuario."""
+
 import django_filters
 from django.db.models import Q
 from django.core.exceptions import ValidationError
@@ -33,6 +35,7 @@ class ActivoFilter(django_filters.FilterSet):
         fields = ['empresa', 'categoria', 'ubicacion', 'estado', 'creador', 'search']
 
     def __init__(self, *args, **kwargs):
+        """Limita el selector de categorías al área del usuario autenticado."""
         super().__init__(*args, **kwargs)
         request = getattr(self, 'request', None)
         user = getattr(request, 'user', None)
@@ -63,6 +66,7 @@ class ActivoFilter(django_filters.FilterSet):
         raise ValidationError(_('El filtro de creador no es válido.'))
 
     def filtrar_busqueda(self, queryset, name, value):
+        """Busca texto en identificadores y datos descriptivos relacionados."""
         value = (value or '').strip()
         if not value:
             return queryset
@@ -79,6 +83,7 @@ class ActivoFilter(django_filters.FilterSet):
         )
 
     def is_valid(self):
+        """Rechaza URLs con listas de filtros excesivas antes de ejecutar consultas."""
         # Tope de valores por filtro: evita queries gigantes por URL manipulada.
         for campo in ('empresa', 'categoria', 'ubicacion', 'estado'):
             if len(self.data.getlist(campo)) > MAX_VALORES:

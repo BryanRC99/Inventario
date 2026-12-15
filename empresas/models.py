@@ -1,9 +1,12 @@
+"""Empresas a las que pueden pertenecer los activos y las personas."""
+
 import uuid
 
 from django.db import models
 
 
 class Empresa(models.Model):
+    """Empresa propietaria de personas y activos del inventario."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nombre = models.CharField(max_length=150, unique=True)
     descripcion = models.CharField(max_length=255, blank=True)

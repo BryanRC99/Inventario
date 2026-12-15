@@ -1,3 +1,5 @@
+/** Carga, consulta, eliminación lógica y restauración de escaneos. */
+
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import {
   Camera,

@@ -1,3 +1,5 @@
+"""Representación de áreas y validación de sus ubicaciones relacionadas."""
+
 from rest_framework import serializers
 
 from .models import Area

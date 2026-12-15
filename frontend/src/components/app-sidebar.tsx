@@ -1,3 +1,5 @@
+/** Estructura lateral de navegación de la aplicación. */
+
 import {
   Sidebar,
   SidebarContent,

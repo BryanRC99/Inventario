@@ -1,3 +1,5 @@
+/** Detalle de custodia e historial de actas asociadas. */
+
 import { BotonEscaneos } from '@/components/boton-escaneos'
 import { useCallback, useEffect, useState } from 'react'
 import { FileText, Plus } from 'lucide-react'

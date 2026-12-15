@@ -1,3 +1,5 @@
+"""Conserva el contexto de cada solicitud para registrar usuario e IP."""
+
 import threading
 
 _thread_locals = threading.local()

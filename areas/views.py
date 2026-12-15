@@ -1,3 +1,5 @@
+"""Operaciones de consulta y administración del catálogo de áreas."""
+
 from rest_framework import viewsets
 
 from usuarios.permissions import LecturaStaffEscribeAdmin

@@ -1,3 +1,5 @@
+"""Funciones compartidas para conservar un historial uniforme de movimientos."""
+
 from .models import Movimiento
 
 

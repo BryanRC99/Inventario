@@ -1,3 +1,5 @@
+/** Formulario de custodios y validación de sus datos empresariales. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'

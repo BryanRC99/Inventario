@@ -1,3 +1,5 @@
+/** Formulario para cerrar una custodia y registrar la ubicación final. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {

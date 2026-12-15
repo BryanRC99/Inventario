@@ -1,3 +1,5 @@
+/** Detalle completo de un activo y sus datos asociados. */
+
 import { BotonEscaneos } from '@/components/boton-escaneos'
 import { useEffect, useState } from 'react'
 import { FileText } from 'lucide-react'

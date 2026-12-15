@@ -1,3 +1,5 @@
+/** Edición de los datos básicos del perfil autenticado. */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'

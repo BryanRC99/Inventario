@@ -1,3 +1,5 @@
+/** Solicitudes de autenticación, perfil y administración de usuarios. */
+
 import { api } from './client'
 
 export type Rol = 'admin' | 'operador' | 'consulta'

@@ -1,3 +1,5 @@
+"""Cuenta de acceso con rol, área, empresa y empresas adicionales."""
+
 import uuid
 
 from django.contrib.auth.models import AbstractUser
@@ -5,6 +7,7 @@ from django.db import models
 
 
 class Usuario(AbstractUser):
+    """Cuenta autenticada con rol, área y alcance de empresas del sistema."""
 
     class Rol(models.TextChoices):
         ADMIN = "admin", "Administrador"

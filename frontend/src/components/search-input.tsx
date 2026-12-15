@@ -1,3 +1,5 @@
+/** Campo reutilizable de búsqueda para listas y catálogos. */
+
 import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 

@@ -1,3 +1,5 @@
+/** Solicitudes de búsqueda y detalle del historial de auditoría. */
+
 import { api } from './client'
 
 export type AccionAuditoria =

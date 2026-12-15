@@ -1,3 +1,5 @@
+/** Consulta y registro del historial de mantenimientos. */
+
 import { useEffect, useState } from 'react'
 import { Plus, Pencil } from 'lucide-react'
 import { toast } from 'sonner'

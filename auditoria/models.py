@@ -1,9 +1,12 @@
+"""Registro histórico de acciones realizadas por usuarios del sistema."""
+
 import uuid
 
 from django.db import models
 
 
 class RegistroAuditoria(models.Model):
+    """Evento inmutable que conserva quién hizo qué cambio y desde dónde."""
     class Accion(models.TextChoices):
         CREAR = 'crear', 'Creación'
         EDITAR = 'editar', 'Edición'

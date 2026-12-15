@@ -1,3 +1,5 @@
+"""Construcción de reportes PDF y Excel a partir de filtros autorizados."""
+
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path

@@ -1,3 +1,5 @@
+/** Solicitudes para crear, consultar, editar y cerrar custodias. */
+
 import { api } from './client'
 
 export type TipoCustodia = 'principal' | 'secundario'

@@ -1,3 +1,5 @@
+/** Confirmación que conserva el diálogo si el servidor rechaza el borrado. */
+
 import { useState, type MouseEvent } from 'react'
 import {
   AlertDialog,

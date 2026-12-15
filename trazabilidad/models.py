@@ -1,3 +1,5 @@
+"""Modelos de movimientos de activos y mantenimientos técnicos."""
+
 import uuid
 
 from django.conf import settings
@@ -5,6 +7,7 @@ from django.db import models
 
 
 class Movimiento(models.Model):
+    """Historial cronológico de cambios de ubicación, estado y asignación."""
     class TipoEvento(models.TextChoices):
         CREACION = 'creacion', 'Creación'
         ASIGNACION = 'asignacion', 'Asignación'
@@ -55,6 +58,7 @@ class Movimiento(models.Model):
 
 
 class Mantenimiento(models.Model):
+    """Servicio técnico asociado a un activo, con costo, fechas y responsable."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     activo = models.ForeignKey(
         'inventario.Activo', on_delete=models.PROTECT, related_name='mantenimientos'

@@ -10,6 +10,7 @@ DURACION_BLOQUEO_SEGUNDOS = 15 * 60
 
 
 def _claves(request):
+    """Genera claves de caché únicas por usuario e IP sin guardar credenciales."""
     usuario = str(request.data.get('username', '')).strip().casefold()[:254]
     # Nginx reemplaza este encabezado con la IP real de conexión del cliente.
     ip = request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR', '')
@@ -18,6 +19,7 @@ def _claves(request):
 
 
 def bloqueo_restante(request):
+    """Devuelve los segundos restantes del bloqueo, o cero si no está bloqueado."""
     _, clave_bloqueo = _claves(request)
     vence = cache.get(clave_bloqueo)
     if vence is None:
@@ -26,6 +28,7 @@ def bloqueo_restante(request):
 
 
 def registrar_fallo_login(request):
+    """Cuenta un fallo y bloquea la combinación de usuario e IP al llegar al límite."""
     clave_intentos, clave_bloqueo = _claves(request)
     cache.add(clave_intentos, 0, timeout=VENTANA_INTENTOS_SEGUNDOS)
     intentos = cache.incr(clave_intentos)
@@ -35,5 +38,6 @@ def registrar_fallo_login(request):
 
 
 def limpiar_intentos_login(request):
+    """Elimina los contadores y bloqueos tras una autenticación correcta."""
     clave_intentos, clave_bloqueo = _claves(request)
     cache.delete_many([clave_intentos, clave_bloqueo])

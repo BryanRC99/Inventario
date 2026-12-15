@@ -1,3 +1,5 @@
+/** Solicitudes de actas, PDFs y archivos de respaldo. */
+
 import { api } from './client'
 import { toast } from 'sonner'
 import { mensajeErrorApi } from '@/lib/errores-api'

@@ -1,3 +1,5 @@
+/** Gestión de sedes, pisos, oficinas y bodegas del inventario. */
+
 import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'

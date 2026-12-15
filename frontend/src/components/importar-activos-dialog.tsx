@@ -1,3 +1,5 @@
+/** Flujo de descarga, validación y confirmación de importación Excel. */
+
 import { useRef, useState } from 'react'
 import { CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react'
 import { toast } from 'sonner'

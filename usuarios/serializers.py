@@ -1,3 +1,5 @@
+"""Autenticación, perfiles, contraseñas y representación de usuarios."""
+
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
