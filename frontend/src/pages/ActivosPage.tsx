@@ -411,6 +411,7 @@ export default function ActivosPage() {
               <TableHead className="h-9 text-xs">Código</TableHead>
               <TableHead className="h-9 text-xs">Etiqueta de origen</TableHead>
               <TableHead className="h-9 text-xs">Nombre</TableHead>
+              <TableHead className="h-9 text-xs">Marca</TableHead>
               <TableHead className="h-9 text-xs">Modelo</TableHead>
               <TableHead className="h-9 text-xs">N° Serie</TableHead>
               <TableHead className="h-9 text-xs">Categoría</TableHead>
@@ -423,7 +424,7 @@ export default function ActivosPage() {
           <TableBody>
             {loading && (
               <TableRow>
-                <TableCell colSpan={11} className="py-6 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={12} className="py-6 text-center text-sm text-muted-foreground">
                   Cargando...
                 </TableCell>
               </TableRow>
@@ -431,7 +432,7 @@ export default function ActivosPage() {
 
             {!loading && activosFiltrados.length === 0 && (
               <TableRow>
-                <TableCell colSpan={11} className="py-6 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={12} className="py-6 text-center text-sm text-muted-foreground">
                   {busqueda || hayFiltros
                     ? 'No se encontraron activos con esos filtros.'
                     : 'No hay activos todavía. Registra el primero.'}
@@ -452,6 +453,9 @@ export default function ActivosPage() {
                   {activo.etiqueta_origen || '—'}
                 </TableCell>
                 <TableCell className="py-2 text-sm font-medium">{activo.nombre}</TableCell>
+                <TableCell className="py-2 text-sm text-muted-foreground">
+                  {activo.marca || '—'}
+                </TableCell>
                 <TableCell className="py-2 text-sm text-muted-foreground">
                   {activo.modelo || '—'}
                 </TableCell>
