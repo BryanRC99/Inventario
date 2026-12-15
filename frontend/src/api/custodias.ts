@@ -47,13 +47,6 @@ export async function eliminarCustodia(id: string): Promise<void> {
   await api.delete(`/custodia/custodias/${id}/`)
 }
 
-export function extraerMensajeError(err: any): string {
-  const data = err?.response?.data
-  if (data?.non_field_errors?.[0]) return data.non_field_errors[0]
-  if (typeof data === 'string') return data
-  return 'Ocurrió un error al guardar la custodia'
-}
-
 export async function cerrarCustodia(
   id: string,
   fecha_fin: string,

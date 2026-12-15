@@ -32,6 +32,8 @@ export function DarDeBajaDialog({ open, onOpenChange, activo, onConfirm }: DarDe
       await onConfirm(motivo)
       setMotivo('')
       onOpenChange(false)
+    } catch {
+      // La página ya explicó el error en un toast; conserva el motivo para que pueda corregirse o reintentarse.
     } finally {
       setSubmitting(false)
     }

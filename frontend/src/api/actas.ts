@@ -1,5 +1,6 @@
 import { api } from './client'
 import { toast } from 'sonner'
+import { mensajeErrorApi } from '@/lib/errores-api'
 
 export type TipoActa = 'entrega' | 'devolucion' | 'traslado'
 export type TipoActaEmergente = 'entrega' | 'devolucion' | 'devolucion_proveedor'
@@ -186,9 +187,9 @@ export async function abrirPdfActa(actaId: string, tipo: TipoActaDocumento = 'no
       enlace.click()
     }
     window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000)
-  } catch {
+  } catch (err) {
     ventana?.close()
-    toast.error('No se pudo abrir el PDF. Verifica tu sesión y vuelve a intentarlo.')
+    toast.error(await mensajeErrorApi(err, 'No se pudo abrir el PDF del acta.'))
   }
 }
 

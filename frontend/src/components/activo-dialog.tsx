@@ -130,6 +130,8 @@ export function ActivoDialog({
         ...(activo && form.estado !== activo.estado ? { motivo_cambio_estado: motivoCambioEstado } : {}),
       })
       onOpenChange(false)
+    } catch {
+      // La página ya notificó el fallo; evitar cerrar el diálogo y rechazar el evento sin controlar.
     } finally {
       setSubmitting(false)
     }

@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { extraerMensajeError, type Custodia, type CustodiaInput } from '@/api/custodias'
+import { type Custodia, type CustodiaInput } from '@/api/custodias'
+import { mensajeErrorApi } from '@/lib/errores-api'
 import { listarActivosPagina, obtenerActivo, type Activo } from '@/api/activos'
 import type { Persona } from '@/api/personas'
 import type { Area } from '@/api/areas'
@@ -95,7 +96,7 @@ export function CustodiaDialog({
       setError('')
       setBusquedaActivo('')
     }
-  }, [open, custodia])
+  }, [open, custodia, activoInicial])
 
   useEffect(() => {
     if (!open || !activoInicial) return
@@ -160,7 +161,7 @@ export function CustodiaDialog({
       await onSubmit(form)
       onOpenChange(false)
     } catch (err) {
-      setError(extraerMensajeError(err))
+      setError(await mensajeErrorApi(err, 'No se pudo guardar la custodia.'))
     } finally {
       setSubmitting(false)
     }

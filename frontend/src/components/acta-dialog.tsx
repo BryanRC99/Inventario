@@ -117,7 +117,7 @@ export function ActaDialog({
       vigente = false
       window.clearTimeout(timer)
     }
-  }, [open, tipo, busquedaActivo, paginaActivos])
+  }, [open, tipo, busquedaActivo, paginaActivos, personaEmpresaId])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()

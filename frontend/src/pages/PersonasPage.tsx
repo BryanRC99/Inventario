@@ -97,6 +97,7 @@ export default function PersonasPage() {
       await cargarPersonas()
     } catch (err) {
       toast.error(await mensajeErrorApi(err, 'Ocurrió un error al guardar. Revisa que el documento no esté repetido.'))
+      throw err
     }
   }
 
@@ -105,15 +106,11 @@ export default function PersonasPage() {
     try {
       await eliminarPersona(personaAEliminar.id)
       toast.success('Persona eliminada')
-      await cargarPersonas()
-    } catch (err: any) {
-      if (err?.response?.status === 403) {
-        toast.error('No tienes permiso para eliminar personas')
-      } else {
-        toast.error('No se pudo eliminar. Puede que tenga custodias asociadas.')
-      }
-    } finally {
       setPersonaAEliminar(null)
+      await cargarPersonas()
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo eliminar la persona. Puede tener custodias asociadas.'))
+      throw err
     }
   }
 

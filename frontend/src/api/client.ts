@@ -3,6 +3,7 @@ import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, clearStoredSession } from './sessi
 
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 
+// Cliente único: centraliza URL base, token de acceso y renovación de sesión.
 export const api = axios.create({
   baseURL: API_URL,
 })
@@ -20,7 +21,7 @@ api.interceptors.request.use((config) => {
 
 let isRefreshing = false
 
-// El endpoint de login debe devolver su error de credenciales sin intentar refrescar.
+// El login no renueva credenciales; el resto de respuestas 401 intenta renovar una sola vez.
 
 api.interceptors.response.use(  
   (response) => response,

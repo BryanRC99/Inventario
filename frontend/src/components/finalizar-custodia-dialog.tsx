@@ -64,6 +64,8 @@ export function FinalizarCustodiaDialog({
     try {
       await onConfirm(fechaFin, ubicacionDestino)
       onOpenChange(false)
+    } catch {
+      // La página ya explicó el error en un toast; conserva el diálogo para reintentar.
     } finally {
       setSubmitting(false)
     }

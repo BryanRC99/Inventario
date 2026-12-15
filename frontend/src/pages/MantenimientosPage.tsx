@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
-import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
+import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -65,7 +65,9 @@ export default function MantenimientosPage() {
     let vigente = true
     listarProveedores()
       .then((data) => { if (vigente) setProveedores(data) })
-      .catch(() => { if (vigente) toast.error('No se pudieron cargar los proveedores') })
+      .catch(async (err) => {
+        if (vigente) toast.error(await mensajeErrorApi(err, 'No se pudieron cargar los proveedores.'))
+      })
     return () => { vigente = false }
   }, [])
 
@@ -89,8 +91,9 @@ export default function MantenimientosPage() {
         toast.success('Mantenimiento registrado')
       }
       setRecarga((n) => n + 1)
-    } catch {
-      toast.error('Ocurrió un error al guardar')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo guardar el mantenimiento.'))
+      throw err
     }
   }
 

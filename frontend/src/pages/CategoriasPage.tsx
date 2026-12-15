@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
-import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
+import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -76,8 +76,9 @@ export default function CategoriasPage() {
         toast.success('Categoría creada')
       }
       await cargarCategorias()
-    } catch {
-      toast.error('Ocurrió un error al guardar. Revisa que el nombre no esté repetido.')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo guardar la categoría.'))
+      throw err
     }
   }
 
@@ -86,15 +87,11 @@ export default function CategoriasPage() {
     try {
       await eliminarCategoria(categoriaAEliminar.id)
       toast.success('Categoría eliminada')
-      await cargarCategorias()
-    } catch (err: any) {
-      if (err?.response?.status === 403) {
-        toast.error('No tienes permiso para eliminar categorías')
-      } else {
-        toast.error('No se pudo eliminar. Puede que tenga activos asociados.')
-      }
-    } finally {
       setCategoriaAEliminar(null)
+      await cargarCategorias()
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo eliminar la categoría. Puede tener activos asociados.'))
+      throw err
     }
   }
 

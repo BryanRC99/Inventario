@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FileText, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -44,18 +44,18 @@ export default function ActasEntregaPage() {
   const [eliminando, setEliminando] = useState(false)
   const [incluirTodas, setIncluirTodas] = useState(false)
 
-  const cargar = () => {
+  const cargar = useCallback(() => {
     setLoading(true)
     setErrorCarga(null)
     listarActas(esAdmin && incluirTodas)
       .then(setActas)
       .catch((err) => setErrorCarga(clasificarErrorCarga(err)))
       .finally(() => setLoading(false))
-  }
+  }, [esAdmin, incluirTodas])
 
   useEffect(() => {
     cargar()
-  }, [esAdmin, incluirTodas])
+  }, [cargar])
 
   const actualizarConteo = (actaId: string, cantidad: number) =>
     setActas((prev) => prev.map((a) => (a.id === actaId ? { ...a, escaneos_count: cantidad } : a)))
@@ -70,6 +70,7 @@ export default function ActasEntregaPage() {
       setActaAEliminar(null)
     } catch (err) {
       toast.error(await mensajeErrorApi(err, 'No se pudo eliminar el acta.'))
+      throw err
     } finally {
       setEliminando(false)
     }
@@ -247,7 +248,7 @@ export default function ActasEntregaPage() {
         descripcion={actaAEliminar
           ? `Se eliminará el acta ${actaAEliminar.id.slice(0, 8)} de ${actaAEliminar.persona_nombre} y su PDF generado. Las custodias de los activos no se modificarán.`
           : ''}
-        onConfirm={() => void confirmarEliminacion()}
+        onConfirm={confirmarEliminacion}
         confirmando={eliminando}
       />
     </div>

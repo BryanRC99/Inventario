@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
-import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
+import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -84,9 +84,9 @@ export default function UbicacionesPage() {
         toast.success('Ubicación creada')
       }
       await cargarUbicaciones()
-    } catch (err: any) {
-      const detalle = err?.response?.data?.ubicacion_padre?.[0]
-      toast.error(detalle || 'Ocurrió un error al guardar la ubicación.')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo guardar la ubicación.'))
+      throw err
     }
   }
 
@@ -95,15 +95,11 @@ export default function UbicacionesPage() {
     try {
       await eliminarUbicacion(ubicacionAEliminar.id)
       toast.success('Ubicación eliminada')
-      await cargarUbicaciones()
-    } catch (err: any) {
-      if (err?.response?.status === 403) {
-        toast.error('No tienes permiso para eliminar ubicaciones')
-      } else {
-        toast.error('No se pudo eliminar. Puede que tenga activos asociados.')
-      }
-    } finally {
       setUbicacionAEliminar(null)
+      await cargarUbicaciones()
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo eliminar la ubicación. Puede tener registros asociados.'))
+      throw err
     }
   }
 

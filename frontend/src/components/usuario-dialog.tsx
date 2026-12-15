@@ -136,6 +136,8 @@ export function UsuarioDialog({
         await onSubmitCrear({ ...form, ...alcance })
       }
       onOpenChange(false)
+    } catch {
+      // La página ya notificó el fallo; evitar cerrar el diálogo y rechazar el evento sin controlar.
     } finally {
       setSubmitting(false)
     }

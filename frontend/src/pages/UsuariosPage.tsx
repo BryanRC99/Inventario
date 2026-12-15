@@ -193,7 +193,7 @@ export default function UsuariosPage() {
             if (creado.password_generada) {
               setCredencialesGeneradas(creado)
             }
-          } catch (err: any) {
+          } catch (err) {
             toast.error(await mensajeErrorApi(err, 'No se pudo crear el usuario.'))
             throw err
           }
@@ -206,7 +206,7 @@ export default function UsuariosPage() {
             await cargarUsuarios()
           } catch (err) {
             toast.error(await mensajeErrorApi(err, 'No se pudo actualizar el usuario.'))
-            throw new Error('actualizar_fallo')
+            throw err
           }
         }}
       />

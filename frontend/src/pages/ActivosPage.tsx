@@ -220,8 +220,9 @@ export default function ActivosPage() {
         toast.success('Activo creado')
       }
       await cargarTodo()
-    } catch (err: any) {
+    } catch (err) {
       toast.error(await mensajeErrorApi(err, 'Ocurrió un error al guardar el activo.'))
+      throw err
     }
   }
 
@@ -238,8 +239,9 @@ export default function ActivosPage() {
       const url = URL.createObjectURL(blob)
       window.open(url, '_blank')
       if (!activoParaEtiqueta) setSeleccionados(new Set())
-    } catch {
-      toast.error('No se pudo generar el PDF de etiquetas')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo generar el PDF de etiquetas.'))
+      throw err
     }
   }
 
@@ -271,8 +273,9 @@ export default function ActivosPage() {
       await darDeBajaActivo(activoParaBaja.id, motivo)
       toast.success('Activo dado de baja')
       await cargarTodo()
-    } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'No se pudo dar de baja el activo')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo dar de baja el activo.'))
+      throw err
     }
   }
 
@@ -285,6 +288,7 @@ export default function ActivosPage() {
       await cargarTodo()
     } catch (err) {
       toast.error(await mensajeErrorApi(err, 'No se pudo eliminar el activo.'))
+      throw err
     }
   }
 
@@ -587,7 +591,7 @@ export default function ActivosPage() {
             ? `Se eliminará ${activoParaEliminar.codigo_interno} — ${activoParaEliminar.nombre}. Solo es posible si no tiene custodias, actas, mantenimientos ni movimientos posteriores.`
             : ''
         }
-        onConfirm={() => void handleEliminarActivo()}
+        onConfirm={handleEliminarActivo}
       />
 
       <ImportarActivosDialog

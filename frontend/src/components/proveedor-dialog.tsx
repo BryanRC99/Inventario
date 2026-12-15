@@ -79,6 +79,8 @@ export function ProveedorDialog({
         contacto: form.contacto.trim(),
       })
       onOpenChange(false)
+    } catch {
+      // El componente padre ya mostró el error en un toast; se mantiene abierto el formulario.
     } finally {
       setSubmitting(false)
     }

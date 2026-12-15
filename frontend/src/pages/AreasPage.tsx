@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
-import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
+import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -78,8 +78,9 @@ export default function AreasPage() {
         toast.success('Área creada')
       }
       await cargarAreas()
-    } catch {
-      toast.error('Ocurrió un error al guardar. Revisa que el nombre no esté repetido.')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo guardar el área.'))
+      throw err
     }
   }
 
@@ -88,11 +89,11 @@ export default function AreasPage() {
     try {
       await eliminarArea(areaAEliminar.id)
       toast.success('Área eliminada')
-      await cargarAreas()
-    } catch {
-      toast.error('No se pudo eliminar. Puede que esté en uso.')
-    } finally {
       setAreaAEliminar(null)
+      await cargarAreas()
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo eliminar el área. Puede tener registros relacionados.'))
+      throw err
     }
   }
 

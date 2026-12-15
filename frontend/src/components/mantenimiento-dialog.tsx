@@ -142,6 +142,8 @@ export function MantenimientoDialog({
     try {
       await onSubmit(form)
       onOpenChange(false)
+    } catch {
+      // El componente padre ya mostró el error en un toast; se mantiene abierto el formulario.
     } finally {
       setSubmitting(false)
     }

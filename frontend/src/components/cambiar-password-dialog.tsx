@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cambiarPassword } from '@/api/perfil'
+import { mensajeErrorApi } from '@/lib/errores-api'
 
 interface CambiarPasswordDialogProps {
   open: boolean
@@ -55,8 +56,8 @@ export function CambiarPasswordDialog({ open, onOpenChange }: CambiarPasswordDia
       await cambiarPassword({ password_actual: actual, password_nueva: nueva })
       toast.success('Contraseña actualizada correctamente')
       handleOpenChange(false)
-    } catch (err: any) {
-      const mensaje = err?.response?.data?.password_actual?.[0]
+    } catch (err) {
+      const mensaje = await mensajeErrorApi(err, 'No se pudo cambiar la contraseña.')
       setError(mensaje || 'No se pudo cambiar la contraseña')
       toast.error(mensaje || 'No se pudo cambiar la contraseña')
     } finally {

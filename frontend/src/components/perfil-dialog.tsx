@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/context/AuthContext'
 import { actualizarPerfil } from '@/api/perfil'
+import { mensajeErrorApi } from '@/lib/errores-api'
 
 interface PerfilDialogProps {
   open: boolean
@@ -45,9 +46,10 @@ export function PerfilDialog({ open, onOpenChange }: PerfilDialogProps) {
       await refrescarUsuario()
       toast.success('Perfil actualizado correctamente')
       onOpenChange(false)
-    } catch {
-      setError('No se pudo actualizar el perfil')
-      toast.error('No se pudo actualizar el perfil')
+    } catch (err) {
+      const mensaje = await mensajeErrorApi(err, 'No se pudo actualizar el perfil.')
+      setError(mensaje)
+      toast.error(mensaje)
     } finally {
       setSubmitting(false)
     }

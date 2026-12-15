@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FileText, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ActaEmergenteDialog } from '@/components/acta-emergente-dialog'
@@ -38,7 +38,7 @@ export default function ActasEmergentesPage() {
   const [paraEliminar, setParaEliminar] = useState<ActaEmergente | null>(null)
   const [eliminando, setEliminando] = useState(false)
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
     setLoading(true)
     setErrorCarga(null)
     try {
@@ -56,9 +56,9 @@ export default function ActasEmergentesPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [esAdmin, incluirTodas, usuario])
 
-  useEffect(() => { void cargar() }, [esAdmin, usuario?.id, incluirTodas])
+  useEffect(() => { void cargar() }, [cargar])
 
   const pendientes = useMemo(() => actas.filter((acta) => acta.escaneos_count === 0).length, [actas])
   const filtradas = actas.filter((acta) => {
@@ -98,6 +98,7 @@ export default function ActasEmergentesPage() {
       toast.success('Acta eliminada')
     } catch (err) {
       toast.error(await mensajeErrorApi(err, 'No se pudo eliminar el acta.'))
+      throw err
     } finally {
       setEliminando(false)
     }
@@ -185,7 +186,7 @@ export default function ActasEmergentesPage() {
         onOpenChange={(open) => { if (!open && !eliminando) setParaEliminar(null) }}
         titulo="Eliminar acta sin respaldo"
         descripcion={paraEliminar ? `Se eliminará el acta ${paraEliminar.id.slice(0, 8)} y su PDF. No se modificará ningún activo ni custodio.` : ''}
-        onConfirm={() => void borrar()}
+        onConfirm={borrar}
         confirmando={eliminando}
       />
     </div>

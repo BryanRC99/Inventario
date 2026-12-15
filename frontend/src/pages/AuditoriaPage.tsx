@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Eye } from 'lucide-react'
 import { ErrorCarga } from '@/components/error-carga'
 import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
@@ -63,7 +63,7 @@ export default function AuditoriaPage() {
   const [filtroDesde, setFiltroDesde] = useState('')
   const [filtroHasta, setFiltroHasta] = useState('')
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
     setLoading(true)
     setErrorCarga(null)
     try {
@@ -81,12 +81,12 @@ export default function AuditoriaPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [busqueda, filtroAccion, filtroModelo, filtroDesde, filtroHasta, pagina])
 
   useEffect(() => {
-    const t = setTimeout(cargar, 350)
+    const t = setTimeout(() => void cargar(), 350)
     return () => clearTimeout(t)
-  }, [busqueda, filtroAccion, filtroModelo, filtroDesde, filtroHasta, pagina])
+  }, [cargar])
 
   const totalPaginas = Math.max(1, Math.ceil(totalRegistros / 20))
   const paginasVisibles = [...new Set([1, pagina - 1, pagina, pagina + 1, totalPaginas])]

@@ -1,5 +1,5 @@
 import { BotonEscaneos } from '@/components/boton-escaneos'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { FileText, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -32,19 +32,20 @@ export function CustodiaDetailDialog({ open, onOpenChange, custodia, onActaCread
   const [loading, setLoading] = useState(true)
   const [nuevaActaOpen, setNuevaActaOpen] = useState(false)
 
-  const cargarActas = async () => {
-    if (!custodia) return
+  const custodiaId = custodia?.id
+  const cargarActas = useCallback(async () => {
+    if (!custodiaId) return
     setLoading(true)
     try {
-      setActas(await listarActasPorCustodia(custodia.id))
+      setActas(await listarActasPorCustodia(custodiaId))
     } finally {
       setLoading(false)
     }
-  }
+  }, [custodiaId])
 
   useEffect(() => {
-    if (open && custodia) cargarActas()
-  }, [open, custodia])
+    if (open && custodiaId) void cargarActas()
+  }, [open, custodiaId, cargarActas])
 
   if (!custodia) return null
 

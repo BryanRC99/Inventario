@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
-import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
+import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -75,9 +75,9 @@ export default function ProveedoresPage() {
         toast.success('Proveedor creado')
       }
       await cargarProveedores()
-    } catch (err: any) {
-      const detalle = err?.response?.data?.detail || err?.response?.data?.ruc?.[0]
-      toast.error(detalle || 'Ocurrió un error al guardar el proveedor.')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo guardar el proveedor.'))
+      throw err
     }
   }
 
@@ -86,15 +86,11 @@ export default function ProveedoresPage() {
     try {
       await eliminarProveedor(proveedorAEliminar.id)
       toast.success('Proveedor eliminado')
-      await cargarProveedores()
-    } catch (err: any) {
-      if (err?.response?.status === 403) {
-        toast.error('No tienes permiso para eliminar proveedores')
-      } else {
-        toast.error('No se pudo eliminar. Puede que tenga activos asociados.')
-      }
-    } finally {
       setProveedorAEliminar(null)
+      await cargarProveedores()
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo eliminar el proveedor. Puede tener activos asociados.'))
+      throw err
     }
   }
 

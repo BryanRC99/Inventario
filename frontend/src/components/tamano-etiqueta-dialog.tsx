@@ -28,6 +28,8 @@ export function TamanoEtiquetaDialog({ open, onOpenChange, cantidad, onConfirm }
     try {
       await onConfirm(tamano, codigo)
       onOpenChange(false)
+    } catch {
+      // La página ya explicó el error en un toast; permite ajustar y volver a generar.
     } finally {
       setGenerando(false)
     }

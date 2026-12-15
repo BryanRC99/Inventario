@@ -82,8 +82,8 @@ export function ImportarActivosDialog({ open, onOpenChange, onImportado }: Impor
       a.download = 'plantilla_activos.xlsx'
       a.click()
       URL.revokeObjectURL(url)
-    } catch {
-      toast.error('No se pudo descargar la plantilla')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo descargar la plantilla.'))
     }
   }
 

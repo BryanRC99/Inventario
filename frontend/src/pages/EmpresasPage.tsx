@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
-import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
+import { clasificarErrorCarga, mensajeErrorApi, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -72,8 +72,9 @@ export default function EmpresasPage() {
         toast.success('Empresa creada')
       }
       await cargarEmpresas()
-    } catch {
-      toast.error('Ocurrió un error al guardar. Revisa que el nombre no esté repetido.')
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo guardar la empresa.'))
+      throw err
     }
   }
 
@@ -82,11 +83,11 @@ export default function EmpresasPage() {
     try {
       await eliminarEmpresa(empresaAEliminar.id)
       toast.success('Empresa eliminada')
-      await cargarEmpresas()
-    } catch {
-      toast.error('No se pudo eliminar. Puede que esté en uso.')
-    } finally {
       setEmpresaAEliminar(null)
+      await cargarEmpresas()
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo eliminar la empresa. Puede tener registros relacionados.'))
+      throw err
     }
   }
 

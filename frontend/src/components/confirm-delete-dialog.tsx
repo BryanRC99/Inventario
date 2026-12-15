@@ -1,3 +1,4 @@
+import { useState, type MouseEvent } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +15,7 @@ interface ConfirmDeleteDialogProps {
   onOpenChange: (open: boolean) => void
   titulo: string
   descripcion: string
-  onConfirm: () => void
+  onConfirm: () => Promise<void> | void
   confirmando?: boolean
 }
 
@@ -26,6 +27,22 @@ export function ConfirmDeleteDialog({
   onConfirm,
   confirmando = false,
 }: ConfirmDeleteDialogProps) {
+  const [enviando, setEnviando] = useState(false)
+
+  const confirmar = async (event: MouseEvent<HTMLButtonElement>) => {
+    // AlertDialogAction se cierra al pulsarlo; se evita el cierre hasta confirmar el borrado.
+    event.preventDefault()
+    if (confirmando || enviando) return
+    setEnviando(true)
+    try {
+      await onConfirm()
+    } catch {
+      // La página muestra el motivo en un toast y conserva abierto el diálogo.
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -38,11 +55,11 @@ export function ConfirmDeleteDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
-            disabled={confirmando}
+            onClick={(event) => void confirmar(event)}
+            disabled={confirmando || enviando}
             className="bg-destructive text-white hover:bg-destructive/90"
           >
-            {confirmando ? 'Eliminando...' : 'Eliminar'}
+            {confirmando || enviando ? 'Eliminando...' : 'Eliminar'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -22,7 +22,6 @@ import {
   crearCustodia,
   actualizarCustodia,
   cerrarCustodia,
-  extraerMensajeError,
   type Custodia,
   type CustodiaInput,
 } from '@/api/custodias'
@@ -110,7 +109,7 @@ export default function CustodiasPage() {
       }
       await cargarTodo()
     } catch (err) {
-      toast.error(extraerMensajeError(err))
+      toast.error(await mensajeErrorApi(err, 'No se pudo guardar la custodia.'))
       throw err
     }
   }
@@ -123,6 +122,7 @@ export default function CustodiasPage() {
       await cargarTodo()
     } catch (err) {
       toast.error(await mensajeErrorApi(err, 'No se pudo finalizar la custodia'))
+      throw err
     }
   }
 
