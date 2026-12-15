@@ -12,11 +12,11 @@ class MultiEmpresaTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.a, cls.b, cls.c = (Empresa.objects.create(nombre=n) for n in 'ABC')
-        cls.area1 = Area.objects.create(nombre='Sistemas')
+        cls.area1, _ = Area.objects.get_or_create(nombre='Sistemas')
         cls.area2 = Area.objects.create(nombre='Contabilidad')
-        cls.cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP')
+        cls.cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP', area=cls.area1)
         cls.ub = Ubicacion.objects.create(nombre='Sede', tipo='sede')
-        cls.admin = Usuario.objects.create_user('admin', password='x', rol='admin')
+        cls.admin = Usuario.objects.create_user('admin', password='x', rol='admin', area=cls.area1)
         cls.otro = Usuario.objects.create_user('otro', password='x', rol='operador', empresa=cls.a, area=cls.area2)
         for i, emp in enumerate((cls.a, cls.b, cls.c)):
             Activo.objects.create(

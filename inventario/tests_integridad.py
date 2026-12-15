@@ -2,6 +2,7 @@ import datetime
 
 from rest_framework.test import APITestCase
 
+from areas.models import Area
 from custodia.models import Custodia
 from empresas.models import Empresa
 from inventario.models import Activo, Categoria, Ubicacion
@@ -16,12 +17,13 @@ class IntegridadActivosTests(APITestCase):
     def setUpTestData(cls):
         cls.e1 = Empresa.objects.create(nombre='Antoisafood')
         cls.e2 = Empresa.objects.create(nombre='Jasafood')
-        cls.cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP')
-        cls.cat2 = Categoria.objects.create(nombre='Monitor', prefijo='MON')
+        cls.area, _ = Area.objects.get_or_create(nombre='Sistemas')
+        cls.cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP', area=cls.area)
+        cls.cat2 = Categoria.objects.create(nombre='Monitor', prefijo='MON', area=cls.area)
         cls.ub1 = Ubicacion.objects.create(nombre='Oficina', tipo='oficina')
         cls.ub2 = Ubicacion.objects.create(nombre='Bodega', tipo='bodega')
-        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin')
-        cls.operador = Usuario.objects.create_user('op', password='x', rol='operador', empresa=cls.e1)
+        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin', area=cls.area)
+        cls.operador = Usuario.objects.create_user('op', password='x', rol='operador', empresa=cls.e1, area=cls.area)
 
     def setUp(self):
         self.client.force_authenticate(self.admin)

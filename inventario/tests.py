@@ -16,8 +16,8 @@ class ConsultaActivosTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.empresa = Empresa.objects.create(nombre='Antoisafood')
-        cls.area = Area.objects.create(nombre='Sistemas')
-        cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP')
+        cls.area, _ = Area.objects.get_or_create(nombre='Sistemas')
+        cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP', area=cls.area)
         ub = Ubicacion.objects.create(nombre='Oficina', tipo='oficina')
         cls.operador = Usuario.objects.create_user('op', password='x', rol='operador', empresa=cls.empresa, area=cls.area)
         cls.consulta = Usuario.objects.create_user('1700000001', password='x', rol='consulta', empresa=cls.empresa)

@@ -6,6 +6,7 @@ from django.test import override_settings
 from openpyxl import Workbook
 from rest_framework.test import APITestCase
 
+from areas.models import Area
 from empresas.models import Empresa
 from inventario.importacion import COLUMNAS
 from inventario.models import Activo, Categoria, Ubicacion
@@ -44,14 +45,15 @@ class ImportacionActivosTests(APITestCase):
         cls.e1 = Empresa.objects.create(nombre='Antoisafood')
         cls.e2 = Empresa.objects.create(nombre='Jasafood')
         cls.e3 = Empresa.objects.create(nombre='Fabrifood')
-        Categoria.objects.create(nombre='Laptop', prefijo='LAP')
+        cls.area, _ = Area.objects.get_or_create(nombre='Sistemas')
+        Categoria.objects.create(nombre='Laptop', prefijo='LAP', area=cls.area)
         Ubicacion.objects.create(nombre='Oficina Sistemas', tipo='oficina')
         Proveedor.objects.create(nombre='TechSupply S.A.', ruc='1790012345001', contacto='x')
-        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin')
-        cls.op_uno = Usuario.objects.create_user('op1', password='x', rol='operador', empresa=cls.e1)
-        cls.op_varias = Usuario.objects.create_user('op2', password='x', rol='operador', empresa=cls.e1)
+        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin', area=cls.area)
+        cls.op_uno = Usuario.objects.create_user('op1', password='x', rol='operador', empresa=cls.e1, area=cls.area)
+        cls.op_varias = Usuario.objects.create_user('op2', password='x', rol='operador', empresa=cls.e1, area=cls.area)
         cls.op_varias.empresas_adicionales.set([cls.e2])
-        cls.consulta = Usuario.objects.create_user('con', password='x', rol='consulta', empresa=cls.e1)
+        cls.consulta = Usuario.objects.create_user('con', password='x', rol='consulta', empresa=cls.e1, area=cls.area)
 
     def validar(self, archivo):
         return self.client.post(f'{URL}validar_importacion/', {'archivo': archivo}, format='multipart')
@@ -280,3 +282,12 @@ class ImportacionActivosTests(APITestCase):
         r = self.validar(archivo)
         self.assertEqual(r.status_code, 200, r.content)  # estructura aceptada (la fila de ejemplo trae datos de muestra)
         self.assertEqual(r.json()['total'], 1)
+
+    def test_importacion_no_acepta_categoria_de_otra_area(self):
+        otra_area = Area.objects.create(nombre='Mantenimiento')
+        Categoria.objects.create(nombre='Bomba', prefijo='BOM', area=otra_area)
+        self.client.force_authenticate(self.admin)
+        response = self.validar(excel([fila('Bomba de agua', categoria='Bomba')]))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(response.json()['filas'][0]['valido'])
+        self.assertIn('no existe', ' '.join(response.json()['filas'][0]['errores']))

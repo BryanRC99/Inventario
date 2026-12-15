@@ -4,6 +4,7 @@ from django.template.loader import render_to_string
 from openpyxl import load_workbook
 from rest_framework.test import APITestCase
 
+from areas.models import Area
 from empresas.models import Empresa
 from inventario.models import Activo, Categoria, Ubicacion
 from usuarios.models import Usuario
@@ -16,9 +17,10 @@ class ReportesActivosTests(APITestCase):
     def setUpTestData(cls):
         cls.e1 = Empresa.objects.create(nombre='Antoisafood')
         cls.e2 = Empresa.objects.create(nombre='Jasafood')
-        cat = Categoria.objects.create(nombre='Laptops', prefijo='LAP')
+        cls.area, _ = Area.objects.get_or_create(nombre='Sistemas')
+        cat = Categoria.objects.create(nombre='Laptops', prefijo='LAP', area=cls.area)
         ub = Ubicacion.objects.create(nombre='Bomboli', tipo='sede')
-        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin')
+        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin', area=cls.area)
         Activo.objects.create(codigo_interno='LAP-001', categoria=cat, nombre='Laptop A', ubicacion=ub,
                               empresa=cls.e1, numero_serie='SN-111', marca='Dell')
         Activo.objects.create(codigo_interno='LAP-002', categoria=cat, nombre='Laptop B', ubicacion=ub,

@@ -8,7 +8,10 @@ from django.db.models.functions import Lower
 
 class Categoria(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    nombre = models.CharField(max_length=100, unique=True)
+    nombre = models.CharField(max_length=100)
+    area = models.ForeignKey(
+        'areas.Area', on_delete=models.PROTECT, related_name='categorias'
+    )
     prefijo = models.CharField(
         max_length=5,
         unique=True,
@@ -20,6 +23,9 @@ class Categoria(models.Model):
     )
 
     class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['area', 'nombre'], name='uniq_categoria_nombre_area'),
+        ]
         ordering = ['nombre']
         verbose_name = 'Categoría'
         verbose_name_plural = 'Categorías'

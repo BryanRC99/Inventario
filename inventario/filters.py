@@ -32,6 +32,15 @@ class ActivoFilter(django_filters.FilterSet):
         model = Activo
         fields = ['empresa', 'categoria', 'ubicacion', 'estado', 'creador', 'search']
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = getattr(self, 'request', None)
+        user = getattr(request, 'user', None)
+        area_id = getattr(user, 'area_id', None)
+        self.filters['categoria'].queryset = (
+            Categoria.objects.filter(area_id=area_id) if area_id else Categoria.objects.none()
+        )
+
     def filtrar_creador(self, queryset, name, value):
         """Solo administradores pueden elegir el usuario que registró el activo."""
         request = getattr(self, 'request', None)

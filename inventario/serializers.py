@@ -10,12 +10,36 @@ from .models import Activo, Categoria, Ubicacion
 
 
 class CategoriaSerializer(serializers.ModelSerializer):
+    area_nombre = serializers.CharField(source='area.nombre', read_only=True)
+
     class Meta:
         model = Categoria
-        fields = ['id', 'nombre', 'prefijo', 'requiere_custodio_unico']
+        fields = ['id', 'nombre', 'prefijo', 'requiere_custodio_unico', 'area', 'area_nombre']
+        read_only_fields = ['area']
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        if not user.area_id:
+            raise serializers.ValidationError({
+                'area': 'Tu usuario no tiene un área asignada. Pide a un administrador que la configure.'
+            })
+        return attrs
+
+    def create(self, validated_data):
+        validated_data['area_id'] = self.context['request'].user.area_id
+        return super().create(validated_data)
 
     def validate_prefijo(self, value):
         return value.strip().upper()
+
+    def validate_nombre(self, value):
+        value = value.strip()
+        existentes = Categoria.objects.filter(area_id=self.context['request'].user.area_id, nombre=value)
+        if self.instance is not None:
+            existentes = existentes.exclude(pk=self.instance.pk)
+        if existentes.exists():
+            raise serializers.ValidationError('Ya existe una categoría con ese nombre en tu área.')
+        return value
 
 
 class UbicacionSerializer(serializers.ModelSerializer):
@@ -92,6 +116,18 @@ class ActivoSerializer(serializers.ModelSerializer):
             'area_creador',
         ]
         extra_kwargs = {'valor_adquisicion': {'min_value': Decimal('0')}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if user and user.is_authenticated:
+            categorias = Categoria.objects.filter(area_id=user.area_id) if user.area_id else Categoria.objects.none()
+            # En edición, conserva el valor actual aunque el activo esté visible para
+            # otra área; la categoría no se puede cambiar una vez creado el activo.
+            if self.instance is not None and hasattr(self.instance, 'categoria_id'):
+                categorias = categorias | Categoria.objects.filter(pk=self.instance.categoria_id)
+            self.fields['categoria'].queryset = categorias
 
     # ------------------------------------------------------------------
     # Reglas de integridad. El estado "dado de baja", el cambio de ubicación y la

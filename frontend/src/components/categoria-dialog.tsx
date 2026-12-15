@@ -63,7 +63,7 @@ export function CategoriaDialog({
           <DialogHeader>
             <DialogTitle>{categoria ? 'Editar categoría' : 'Nueva categoría'}</DialogTitle>
             <DialogDescription>
-              Define el tipo de activo y si permite más de un custodio a la vez.
+              La categoría quedará asignada al área de tu usuario. Define el tipo de activo y si permite más de un custodio a la vez.
             </DialogDescription>
           </DialogHeader>
 

@@ -5,8 +5,10 @@ export interface Categoria {
   nombre: string
   prefijo: string
   requiere_custodio_unico: boolean
+  area: string
+  area_nombre: string
 }
-export type CategoriaInput = Omit<Categoria, 'id'>
+export type CategoriaInput = Omit<Categoria, 'id' | 'area' | 'area_nombre'>
 
 export async function listarCategorias(): Promise<Categoria[]> {
   const { data } = await api.get('/inventario/categorias/')

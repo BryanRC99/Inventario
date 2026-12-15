@@ -124,6 +124,7 @@ export default function CategoriasPage() {
             <TableRow>
               <TableHead className="h-9 text-xs">Nombre</TableHead>
               <TableHead className="h-9 text-xs">Prefijo</TableHead>
+              <TableHead className="h-9 text-xs">Área</TableHead>
               <TableHead className="h-9 text-xs">Custodio único</TableHead>
               <TableHead className="h-9 w-20 text-right text-xs">Acciones</TableHead>
             </TableRow>
@@ -131,7 +132,7 @@ export default function CategoriasPage() {
           <TableBody>
             {loading && (
               <TableRow>
-                <TableCell colSpan={4} className="py-6 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
                   Cargando...
                 </TableCell>
               </TableRow>
@@ -139,7 +140,7 @@ export default function CategoriasPage() {
 
             {!loading && categoriasFiltradas.length === 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="py-6 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
                   {busqueda
                     ? 'No se encontraron categorías con ese criterio.'
                     : 'No hay categorías todavía. Crea la primera.'}
@@ -153,6 +154,7 @@ export default function CategoriasPage() {
                 <TableCell className="py-2 text-sm font-mono text-muted-foreground">
                   {categoria.prefijo}
                 </TableCell>
+                <TableCell className="py-2 text-sm">{categoria.area_nombre}</TableCell>
                 <TableCell className="py-2">
                   <Badge
                     variant={categoria.requiere_custodio_unico ? 'default' : 'secondary'}

@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from rest_framework.test import APITestCase
 
+from areas.models import Area
 from custodia.models import Custodia
 from empresas.models import Empresa
 from inventario.models import Activo, Categoria, Ubicacion
@@ -17,12 +18,13 @@ class ControlesIntegridadAltosTests(APITestCase):
         cls.empresa_a = Empresa.objects.create(nombre='Empresa A')
         cls.empresa_b = Empresa.objects.create(nombre='Empresa B')
         cls.empresa_c = Empresa.objects.create(nombre='Empresa C')
-        cls.categoria = Categoria.objects.create(nombre='Equipo', prefijo='EQ')
+        cls.area, _ = Area.objects.get_or_create(nombre='Sistemas')
+        cls.categoria = Categoria.objects.create(nombre='Equipo', prefijo='EQ', area=cls.area)
         cls.ubicacion = Ubicacion.objects.create(nombre='Bodega', tipo='bodega')
-        cls.admin = Usuario.objects.create_user('admin_controles', password='x', rol='admin')
+        cls.admin = Usuario.objects.create_user('admin_controles', password='x', rol='admin', area=cls.area)
         cls.operador = Usuario.objects.create_user(
             'operador_controles', password='x', rol='operador',
-            empresa=cls.empresa_a, sin_restriccion_area=True,
+            empresa=cls.empresa_a, area=cls.area, sin_restriccion_area=True,
         )
         cls.operador.empresas_adicionales.set([cls.empresa_b])
 

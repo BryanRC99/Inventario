@@ -19,14 +19,14 @@ class EntregaMultipleTests(TestCase):
     def setUpTestData(cls):
         cls.empresa = Empresa.objects.create(nombre='Empresa A')
         cls.otra_empresa = Empresa.objects.create(nombre='Empresa B')
-        cls.area = Area.objects.create(nombre='Sistemas')
+        cls.area, _ = Area.objects.get_or_create(nombre='Sistemas')
         cls.usuario = Usuario.objects.create_user(
             'operador_actas', password='test', rol='operador', empresa=cls.empresa, area=cls.area,
         )
         cls.persona = Persona.objects.create(
             nombres='Ana', apellidos='Mora', documento='TEST-ACTA-1', empresa=cls.empresa,
         )
-        cls.categoria = Categoria.objects.create(nombre='Equipo prueba', prefijo='TST')
+        cls.categoria = Categoria.objects.create(nombre='Equipo prueba', prefijo='TST', area=cls.area)
         cls.ubicacion = Ubicacion.objects.create(nombre='Bodega prueba', tipo='bodega')
 
     def setUp(self):

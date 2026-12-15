@@ -15,17 +15,16 @@ from usuarios.models import Usuario
 
 URL = '/api/custodia/custodias/'
 
-
 class IntegridadCustodiasTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.e1 = Empresa.objects.create(nombre='Antoisafood')
-        cls.area = Area.objects.create(nombre='Sistemas')
+        cls.area, _ = Area.objects.get_or_create(nombre='Sistemas')
         cls.area2 = Area.objects.create(nombre='Ventas')
-        cls.cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP', requiere_custodio_unico=True)
-        cls.cat_multi = Categoria.objects.create(nombre='Proyector', prefijo='PRO', requiere_custodio_unico=False)
+        cls.cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP', requiere_custodio_unico=True, area=cls.area)
+        cls.cat_multi = Categoria.objects.create(nombre='Proyector', prefijo='PRO', requiere_custodio_unico=False, area=cls.area)
         cls.ub = Ubicacion.objects.create(nombre='Oficina', tipo='oficina')
-        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin')
+        cls.admin = Usuario.objects.create_user('adm', password='x', rol='admin', area=cls.area)
         cls.ana = Persona.objects.create(nombres='Ana', apellidos='Mora', documento='1', empresa=cls.e1)
         cls.luis = Persona.objects.create(nombres='Luis', apellidos='Paz', documento='2', empresa=cls.e1)
 

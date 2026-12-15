@@ -79,7 +79,7 @@ _ENCABEZADOS_ESPERADOS = [_normalizar(c) for c in COLUMNAS]
 _ENCABEZADOS_ANTERIORES = _ENCABEZADOS_ESPERADOS[:-2]
 
 
-def generar_plantilla_excel():
+def generar_plantilla_excel(area_id):
     wb = Workbook()
 
     # --- Hoja 1: plantilla para llenar ---
@@ -140,7 +140,7 @@ def generar_plantilla_excel():
 
     instrucciones.append([''])
     instrucciones.append(['Categorías existentes:'])
-    for cat in Categoria.objects.order_by('nombre'):
+    for cat in Categoria.objects.filter(area_id=area_id).order_by('nombre'):
         instrucciones.append([f'  - {cat.nombre}'])
 
     instrucciones.append([''])
@@ -249,7 +249,7 @@ def _leer_filas(archivo):
         wb.close()
 
 
-def validar_archivo(archivo):
+def validar_archivo(archivo, area_id):
     """
     Lee el Excel y devuelve una lista de dicts, uno por fila, cada uno con
     sus datos originales, si es válida, y la lista de errores si no.
@@ -259,7 +259,10 @@ def validar_archivo(archivo):
     """
     crudas = _leer_filas(archivo)
 
-    categorias = {_normalizar(c.nombre): c for c in Categoria.objects.all()}
+    categorias = {
+        _normalizar(c.nombre): c
+        for c in Categoria.objects.filter(area_id=area_id)
+    }
     ubicaciones = {_normalizar(u.nombre): u for u in Ubicacion.objects.all()}
     proveedores = {_normalizar(p.nombre): p for p in Proveedor.objects.all()}
 

@@ -1,6 +1,7 @@
 from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -18,9 +19,14 @@ class ActivoPagination(PageNumberPagination):
     page_size_query_param = None
 
 class CategoriaViewSet(viewsets.ModelViewSet):
-    queryset = Categoria.objects.all()
     serializer_class = CategoriaSerializer
     permission_classes = [PermisoPorRolSinConsulta]
+
+    def get_queryset(self):
+        area_id = self.request.user.area_id
+        if not area_id:
+            return Categoria.objects.none()
+        return Categoria.objects.filter(area_id=area_id)
     
 class UbicacionViewSet(viewsets.ModelViewSet):
     queryset = Ubicacion.objects.select_related('ubicacion_padre').all()
@@ -99,7 +105,9 @@ class ActivoViewSet(viewsets.ModelViewSet):
 
         from .importacion import generar_plantilla_excel
 
-        contenido = generar_plantilla_excel()
+        if not request.user.area_id:
+            raise ValidationError({'area': 'Tu usuario no tiene un área asignada. Pide a un administrador que la configure.'})
+        contenido = generar_plantilla_excel(area_id=request.user.area_id)
         response = HttpResponse(
             contenido,
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -126,9 +134,11 @@ class ActivoViewSet(viewsets.ModelViewSet):
         if archivo.size > settings.IMPORTACION_MAX_BYTES:
             maximo_mb = settings.IMPORTACION_MAX_BYTES // (1024 * 1024)
             raise ValidationError({'detail': f'El archivo supera el tamaño máximo de {maximo_mb} MB.'})
+        if not request.user.area_id:
+            raise ValidationError({'area': 'Tu usuario no tiene un área asignada. Pide a un administrador que la configure.'})
 
         try:
-            return validar_archivo(archivo)
+            return validar_archivo(archivo, area_id=request.user.area_id)
         except ArchivoImportacionInvalido as e:
             raise ValidationError({'detail': str(e)})
         except Exception:

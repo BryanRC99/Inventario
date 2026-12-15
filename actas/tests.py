@@ -53,11 +53,12 @@ class EscaneosBase(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.A, cls.B = Empresa.objects.create(nombre='A'), Empresa.objects.create(nombre='B')
-        cls.area1, cls.area2 = Area.objects.create(nombre='Sistemas'), Area.objects.create(nombre='Contabilidad')
-        cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP')
+        cls.area1, _ = Area.objects.get_or_create(nombre='Sistemas')
+        cls.area2, _ = Area.objects.get_or_create(nombre='Contabilidad')
+        cat = Categoria.objects.create(nombre='Laptop', prefijo='LAP', area=cls.area1)
         ub = Ubicacion.objects.create(nombre='Sede', tipo='sede')
 
-        cls.admin = Usuario.objects.create_user('admin', password='x', rol='admin')
+        cls.admin = Usuario.objects.create_user('admin', password='x', rol='admin', area=cls.area1)
         cls.op = Usuario.objects.create_user('op', password='x', rol='operador', empresa=cls.A, area=cls.area1)
         cls.op_b = Usuario.objects.create_user('op_b', password='x', rol='operador', empresa=cls.B, area=cls.area1)
         cls.op_multi = Usuario.objects.create_user(
