@@ -1,4 +1,6 @@
 from rest_framework.test import APITestCase
+from django.test import override_settings
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from areas.models import Area
 from empresas.models import Empresa
@@ -6,6 +8,7 @@ from inventario.models import Activo, Categoria, Ubicacion
 from personas.models import Persona
 from usuarios.alcance import empresas_ids
 from usuarios.models import Usuario
+from auditoria.models import RegistroAuditoria
 
 
 class MultiEmpresaTests(APITestCase):
@@ -163,3 +166,113 @@ class MultiEmpresaTests(APITestCase):
         self.client.force_authenticate(u)
         nombres = [e['nombre'] for e in self.client.get('/api/auth/me/').json()['empresas']]
         self.assertEqual(nombres, ['A', 'B'])
+
+
+class RestablecerPasswordTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = Usuario.objects.create_user(
+            'admin_reset', password='Admin-Original-91!', rol='admin',
+        )
+        cls.operador = Usuario.objects.create_user(
+            'operador_reset', password='Operator-Original-72!', rol='operador',
+        )
+
+    def resetear(self, usuario, actor=None):
+        self.client.force_authenticate(actor or self.admin)
+        return self.client.post(
+            f'/api/auth/usuarios/{usuario.pk}/restablecer-password/',
+            format='json',
+        )
+
+    def test_solo_admin_puede_restablecer_y_se_audita_sin_clave(self):
+        respuesta_denegada = self.resetear(self.operador, actor=self.operador)
+        self.assertEqual(respuesta_denegada.status_code, 403)
+
+        version_anterior = self.operador.auth_version
+        respuesta = self.resetear(self.operador)
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        password_temporal = respuesta.json()['password_temporal']
+
+        self.operador.refresh_from_db()
+        self.assertTrue(self.operador.check_password(password_temporal))
+        self.assertTrue(self.operador.requiere_cambio_password)
+        self.assertEqual(self.operador.auth_version, version_anterior + 1)
+
+        registro = RegistroAuditoria.objects.get(accion='restablecer_password')
+        self.assertEqual(registro.usuario, self.admin)
+        self.assertEqual(registro.objeto_id, str(self.operador.pk))
+        self.assertNotIn(password_temporal, str(registro.cambios))
+
+    def test_no_permite_restablecer_la_propia_cuenta_o_una_inactiva(self):
+        self.assertEqual(self.resetear(self.admin).status_code, 400)
+        self.operador.is_active = False
+        self.operador.save(update_fields=['is_active'])
+        self.assertEqual(self.resetear(self.operador).status_code, 400)
+
+    def test_restablecer_invalida_sesiones_activas_del_usuario(self):
+        refresh = RefreshToken.for_user(self.operador)
+        refresh['auth_version'] = self.operador.auth_version
+        access = refresh.access_token
+
+        self.resetear(self.operador)
+        self.client.force_authenticate(user=None)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+        self.assertEqual(self.client.get('/api/auth/me/').status_code, 401)
+
+        self.client.credentials()
+        respuesta_refresh = self.client.post(
+            '/api/auth/refresh/', {'refresh': str(refresh)}, format='json',
+        )
+        self.assertEqual(respuesta_refresh.status_code, 401)
+
+    @override_settings(CACHES={
+        'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    })
+    def test_login_temporal_cambio_obligatorio_y_revocacion_de_sesion(self):
+        respuesta_reset = self.resetear(self.operador)
+        password_temporal = respuesta_reset.json()['password_temporal']
+        self.client.force_authenticate(user=None)
+
+        respuesta_login = self.client.post(
+            '/api/auth/login/',
+            {'username': self.operador.username, 'password': password_temporal},
+            format='json',
+        )
+        self.assertEqual(respuesta_login.status_code, 200, respuesta_login.content)
+        self.assertTrue(respuesta_login.json()['usuario']['requiere_cambio_password'])
+        access = respuesta_login.json()['access']
+        refresh = respuesta_login.json()['refresh']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+
+        perfil = self.client.get('/api/auth/me/')
+        self.assertEqual(perfil.status_code, 200)
+        self.assertTrue(perfil.json()['requiere_cambio_password'])
+        self.assertEqual(self.client.get('/api/inventario/dashboard/').status_code, 403)
+        self.assertEqual(self.client.patch('/api/auth/me/', {'first_name': 'Cambio'}).status_code, 403)
+
+        password_nueva = 'Nueva-Clave-Segura-84!'
+        cambio = self.client.post(
+            '/api/auth/cambiar-password/',
+            {'password_actual': password_temporal, 'password_nueva': password_nueva},
+            format='json',
+        )
+        self.assertEqual(cambio.status_code, 200, cambio.content)
+        self.operador.refresh_from_db()
+        self.assertFalse(self.operador.requiere_cambio_password)
+        self.assertTrue(self.operador.check_password(password_nueva))
+
+        # Los tokens de la sesión temporal quedan invalidados al confirmar la nueva clave.
+        self.assertEqual(self.client.get('/api/auth/me/').status_code, 401)
+        refresh_respuesta = self.client.post(
+            '/api/auth/refresh/', {'refresh': refresh}, format='json',
+        )
+        self.assertEqual(refresh_respuesta.status_code, 401)
+
+        inicio_nuevo = self.client.post(
+            '/api/auth/login/',
+            {'username': self.operador.username, 'password': password_nueva},
+            format='json',
+        )
+        self.assertEqual(inicio_nuevo.status_code, 200, inicio_nuevo.content)
+        self.assertFalse(inicio_nuevo.json()['usuario']['requiere_cambio_password'])

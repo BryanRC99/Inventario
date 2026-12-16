@@ -27,6 +27,7 @@ Aplicación web para registrar y controlar activos de varias empresas, administr
 - Actas emergentes para casos excepcionales. Se generan con datos registrados o manuales, conservan la cabecera habitual y no modifican activos ni custodias.
 - Registro de documentos escaneados de actas con acceso autenticado, huella SHA-256 e historial de eliminación lógica.
 - Auditoría de acciones de usuarios.
+- Restablecimiento administrativo de contraseñas con clave temporal de un solo uso y cambio obligatorio.
 - Paginación de listas para evitar cargar todos los registros a la vez.
 
 ## Módulos
@@ -45,7 +46,7 @@ Aplicación web para registrar y controlar activos de varias empresas, administr
 | **Movimientos** | Consulta el historial de eventos del activo, como creación, asignación, devolución, traslado, mantenimiento, baja y cambio de empresa. |
 | **Mantenimientos** | Registra servicios técnicos, proveedor, fechas, costo, problema, repuestos y próxima fecha programada. |
 | **Proveedores** | Administra proveedores asociados a activos y mantenimientos. |
-| **Usuarios** | Administra cuentas, roles, área, empresa y empresas adicionales. Solo administración puede entrar a este módulo. |
+| **Usuarios** | Administra cuentas, roles, área, empresa y empresas adicionales. Solo administración puede entrar a este módulo. También permite restablecer la contraseña de otra cuenta activa: entrega una clave temporal de un solo uso y exige que el usuario defina una nueva al ingresar. |
 | **Áreas** | Administra departamentos internos utilizados para organizar responsabilidades y categorías. |
 | **Empresas** | Administra las empresas disponibles para clasificar activos y personas. |
 | **Auditoría** | Permite a administración revisar quién realizó acciones y consultar datos como usuario, registro e IP. |

@@ -5,7 +5,7 @@ from .models import RegistroAuditoria
 
 # Nunca queremos auditar contraseñas ni campos que cambian solos sin
 # intervención real del usuario.
-CAMPOS_EXCLUIDOS = {'password', 'last_login'}
+CAMPOS_EXCLUIDOS = {'password', 'last_login', 'auth_version', 'requiere_cambio_password'}
 
 
 def _serializar_valor(valor):

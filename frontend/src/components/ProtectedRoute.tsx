@@ -1,11 +1,12 @@
 /** Restringe rutas privadas a usuarios con sesión válida. */
 
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const { usuario, loading } = useAuth()
+  const location = useLocation()
 
   // Mientras se valida el token contra /me/, no decidas nada todavía
   // (evita un parpadeo hacia /login antes de confirmar la sesión).
@@ -22,6 +23,14 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (!usuario) {
     return <Navigate to="/login" replace />
+  }
+
+  const esRutaCambioObligatorio = location.pathname === '/cambiar-password-obligatorio'
+  if (usuario.requiere_cambio_password && !esRutaCambioObligatorio) {
+    return <Navigate to="/cambiar-password-obligatorio" replace />
+  }
+  if (!usuario.requiere_cambio_password && esRutaCambioObligatorio) {
+    return <Navigate to="/" replace />
   }
 
   return <>{children}</>

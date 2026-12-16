@@ -1,6 +1,27 @@
 """Permisos DRF que aplican los roles del sistema a cada endpoint."""
 
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import SAFE_METHODS, BasePermission
+
+
+class PasswordChangeRequiredPermission(BasePermission):
+    """Limita cuentas con contraseña temporal a perfil y cambio de contraseña."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated or not user.requiere_cambio_password:
+            return True
+
+        ruta = request.path_info.rstrip('/')
+        puede_consultar_perfil = ruta == '/api/auth/me' and request.method == 'GET'
+        puede_cambiar_password = ruta == '/api/auth/cambiar-password' and request.method == 'POST'
+        if puede_consultar_perfil or puede_cambiar_password:
+            return True
+
+        raise PermissionDenied({
+            'code': 'password_change_required',
+            'detail': 'Debes cambiar tu contraseña temporal antes de continuar.',
+        })
 
 
 class PermisoPorRol(BasePermission):
@@ -16,6 +37,7 @@ class PermisoPorRol(BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
+        PasswordChangeRequiredPermission().has_permission(request, view)
 
         if request.method in SAFE_METHODS:
             return True
@@ -38,6 +60,7 @@ class SoloAdmin(BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
+        PasswordChangeRequiredPermission().has_permission(request, view)
         return user.is_superuser or user.rol == 'admin'
 
 class LecturaTodosEscribeAdmin(BasePermission):
@@ -52,6 +75,7 @@ class LecturaTodosEscribeAdmin(BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
+        PasswordChangeRequiredPermission().has_permission(request, view)
 
         if request.method in SAFE_METHODS:
             return True

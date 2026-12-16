@@ -1,7 +1,7 @@
 /** Administración de cuentas, roles, áreas y empresas autorizadas. */
 
 import { useEffect, useState } from 'react'
-import { Plus, Pencil } from 'lucide-react'
+import { KeyRound, Plus, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
 import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
@@ -21,6 +21,7 @@ import {
   listarUsuarios,
   crearUsuario,
   actualizarUsuario,
+  restablecerPasswordUsuario,
   ROLES,
   type Usuario,
   type UsuarioConPassword,
@@ -30,8 +31,10 @@ import { listarEmpresas, type Empresa } from '@/api/empresas'
 import { mensajeErrorApi } from '@/lib/errores-api'
 import { SearchInput } from '@/components/search-input'
 import { coincide } from '@/lib/normalizar-texto'
+import { useAuth } from '@/context/AuthContext'
 
 export default function UsuariosPage() {
+  const { usuario: sesionUsuario } = useAuth()
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
   const [areas, setAreas] = useState<Area[]>([])
   const [empresas, setEmpresas] = useState<Empresa[]>([])
@@ -80,6 +83,22 @@ export default function UsuariosPage() {
   const abrirEditar = (usuario: Usuario) => {
     setUsuarioEditando(usuario)
     setDialogOpen(true)
+  }
+
+  const restablecerPassword = async (usuario: Usuario) => {
+    const confirmado = window.confirm(
+      `¿Restablecer la contraseña de ${usuario.username}? Se cerrarán sus sesiones y deberá cambiar la clave temporal al ingresar.`,
+    )
+    if (!confirmado) return
+
+    try {
+      const password = await restablecerPasswordUsuario(usuario.id)
+      setCredencialesGeneradas({ ...usuario, password_generada: password })
+      toast.success('Contraseña restablecida. Copia la clave temporal y entrégala al usuario.')
+      await cargarUsuarios()
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo restablecer la contraseña.'))
+    }
   }
 
   return (
@@ -163,6 +182,9 @@ export default function UsuariosPage() {
                   <Badge variant={u.is_active ? 'default' : 'secondary'} className="text-xs">
                     {u.is_active ? 'Activo' : 'Inactivo'}
                   </Badge>
+                  {u.requiere_cambio_password && (
+                    <Badge variant="outline" className="ml-1 text-xs">Cambio pendiente</Badge>
+                  )}
                 </TableCell>
                 <TableCell className="py-2 text-right">
                   <Button
@@ -174,6 +196,18 @@ export default function UsuariosPage() {
                   >
                     <Pencil className="size-3.5" />
                   </Button>
+                  {u.is_active && u.id !== sesionUsuario?.id && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      onClick={() => restablecerPassword(u)}
+                      title="Restablecer contraseña"
+                      aria-label={`Restablecer contraseña de ${u.username}`}
+                    >
+                      <KeyRound className="size-3.5" />
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -219,6 +253,8 @@ export default function UsuariosPage() {
           onOpenChange={(open) => !open && setCredencialesGeneradas(null)}
           username={credencialesGeneradas.username}
           password={credencialesGeneradas.password_generada!}
+          title="Contraseña restablecida"
+          description="Entrega esta contraseña temporal al usuario. Solo se muestra ahora y deberá crear una nueva al iniciar sesión."
         />
       )}
     </div>

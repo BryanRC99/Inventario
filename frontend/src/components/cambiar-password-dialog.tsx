@@ -15,6 +15,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cambiarPassword } from '@/api/perfil'
 import { mensajeErrorApi } from '@/lib/errores-api'
+import { useAuth } from '@/context/AuthContext'
+import { useNavigate } from 'react-router-dom'
 
 interface CambiarPasswordDialogProps {
   open: boolean
@@ -22,6 +24,8 @@ interface CambiarPasswordDialogProps {
 }
 
 export function CambiarPasswordDialog({ open, onOpenChange }: CambiarPasswordDialogProps) {
+  const { logout } = useAuth()
+  const navigate = useNavigate()
   const [actual, setActual] = useState('')
   const [nueva, setNueva] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
@@ -56,8 +60,10 @@ export function CambiarPasswordDialog({ open, onOpenChange }: CambiarPasswordDia
     setSubmitting(true)
     try {
       await cambiarPassword({ password_actual: actual, password_nueva: nueva })
-      toast.success('Contraseña actualizada correctamente')
+      toast.success('Contraseña actualizada. Inicia sesión con tu nueva contraseña.')
       handleOpenChange(false)
+      logout()
+      navigate('/login', { replace: true })
     } catch (err) {
       const mensaje = await mensajeErrorApi(err, 'No se pudo cambiar la contraseña.')
       setError(mensaje || 'No se pudo cambiar la contraseña')

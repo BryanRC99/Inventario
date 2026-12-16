@@ -20,6 +20,7 @@ export interface Usuario {
   empresas_adicionales_nombres: string[]
   sin_restriccion_area: boolean
   is_active: boolean
+  requiere_cambio_password: boolean
   date_joined: string
 }
 
@@ -69,6 +70,11 @@ export async function actualizarUsuario(
 ): Promise<Usuario> {
   const { data } = await api.patch(`/auth/usuarios/${id}/`, payload)
   return data
+}
+
+export async function restablecerPasswordUsuario(id: string): Promise<string> {
+  const { data } = await api.post(`/auth/usuarios/${id}/restablecer-password/`)
+  return data.password_temporal
 }
 
 export async function eliminarUsuario(id: string): Promise<void> {

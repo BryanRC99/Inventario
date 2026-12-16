@@ -26,6 +26,7 @@ interface Usuario {
   nombre_completo: string
   /** Empresas que este usuario puede gestionar (todas si es admin). */
   empresas: { id: string; nombre: string }[]
+  requiere_cambio_password: boolean
 }
 
 interface AuthContextType {

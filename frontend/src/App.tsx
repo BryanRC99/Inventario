@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import LoginPage from './pages/LoginPage'
+import CambiarPasswordObligatorioPage from './pages/CambiarPasswordObligatorioPage'
 import DashboardPage from './pages/DashboardPage'
 import ActivosPage from './pages/ActivosPage'
 import CategoriasPage from './pages/CategoriasPage'
@@ -33,6 +34,14 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/cambiar-password-obligatorio"
+        element={
+          <ProtectedRoute>
+            <CambiarPasswordObligatorioPage />
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         element={

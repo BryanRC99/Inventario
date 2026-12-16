@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
 
-from usuarios.permissions import PermisoPorRolSinConsulta
+from usuarios.permissions import PasswordChangeRequiredPermission, PermisoPorRolSinConsulta
 
 from .filters import ActivoFilter, describir_filtros
 from .models import Activo, Categoria, Ubicacion
@@ -401,7 +401,7 @@ class DashboardView(APIView):
     """Entrega indicadores calculados sobre los registros visibles para el usuario."""
     """GET /api/inventario/dashboard/ -> números y gráficas del panel principal."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, PasswordChangeRequiredPermission]
 
     def get(self, request):
         from datetime import date, timedelta

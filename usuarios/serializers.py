@@ -1,9 +1,13 @@
 """Autenticación, perfiles, contraseñas y representación de usuarios."""
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from empresas.models import Empresa
 
@@ -100,6 +104,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['username'] = user.username
         token['rol'] = user.rol
         token['nombre_completo'] = f"{user.first_name} {user.last_name}".strip()
+        token['auth_version'] = user.auth_version
         return token
 
     def validate(self, attrs):
@@ -135,16 +140,35 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             'rol': self.user.rol,
             'nombre_completo': f"{self.user.first_name} {self.user.last_name}".strip(),
             'empresas': empresas_del_usuario_data(self.user),
+            'requiere_cambio_password': self.user.requiere_cambio_password,
         }
         return data
+
+
+class CustomTokenRefreshSerializer(TokenRefreshSerializer):
+    """Rechaza tokens de renovación que quedaron obsoletos tras un cambio de clave."""
+
+    def validate(self, attrs):
+        try:
+            token = RefreshToken(attrs['refresh'])
+            user = Usuario.objects.get(pk=token['user_id'])
+        except (KeyError, Usuario.DoesNotExist, TokenError, TypeError, ValueError):
+            raise InvalidToken('La sesión ya no es válida. Inicia sesión nuevamente.')
+
+        if token.get('auth_version', 1) != user.auth_version:
+            raise InvalidToken('La contraseña cambió. Inicia sesión con tu contraseña nueva.')
+        return super().validate(attrs)
 
 class UsuarioSerializer(serializers.ModelSerializer):
     empresas = serializers.SerializerMethodField()
 
     class Meta:
         model = Usuario
-        fields = ['id', 'username', 'first_name', 'last_name', 'email', 'rol', 'empresas']
-        read_only_fields = ['id', 'rol', 'empresas']
+        fields = [
+            'id', 'username', 'first_name', 'last_name', 'email', 'rol', 'empresas',
+            'requiere_cambio_password',
+        ]
+        read_only_fields = ['id', 'rol', 'empresas', 'requiere_cambio_password']
 
     def get_empresas(self, obj):
         return empresas_del_usuario_data(obj)
@@ -178,9 +202,10 @@ class UsuarioListaSerializer(AlcanceEmpresasMixin, serializers.ModelSerializer):
             'empresas_adicionales_nombres',
             'sin_restriccion_area',
             'is_active',
+            'requiere_cambio_password',
             'date_joined',
         ]
-        read_only_fields = ['date_joined']
+        read_only_fields = ['date_joined', 'requiere_cambio_password']
 
     def get_empresas_adicionales_nombres(self, obj):
         return [e.nombre for e in obj.empresas_adicionales.all()]
@@ -244,4 +269,15 @@ class CambiarPasswordSerializer(serializers.Serializer):
         user = self.context['request'].user
         if not user.check_password(value):
             raise serializers.ValidationError('La contraseña actual no es correcta.')
+        return value
+
+    def validate_password_nueva(self, value):
+        """Aplica las reglas de contraseña de Django y evita reutilizar la actual."""
+        user = self.context['request'].user
+        if user.check_password(value):
+            raise serializers.ValidationError('La nueva contraseña debe ser distinta de la temporal o actual.')
+        try:
+            validate_password(value, user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
         return value

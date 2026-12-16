@@ -15,6 +15,8 @@ class RegistroAuditoria(models.Model):
         LOGIN_FALLIDO = 'login_fallido', 'Inicio de sesión fallido'
         LOGOUT = 'logout', 'Cierre de sesión'
         CAMBIO_PERMISOS = 'cambio_permisos', 'Cambio de permisos'
+        RESTABLECER_PASSWORD = 'restablecer_password', 'Restablecimiento de contraseña'
+        CAMBIO_PASSWORD = 'cambio_password', 'Cambio de contraseña'
         VER_ESCANEO = 'ver_escaneo', 'Consulta de acta escaneada'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

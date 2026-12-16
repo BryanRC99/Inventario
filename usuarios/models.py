@@ -16,6 +16,14 @@ class Usuario(AbstractUser):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.OPERADOR)
+    requiere_cambio_password = models.BooleanField(
+        default=False,
+        help_text='La cuenta debe definir una contraseña nueva antes de usar el sistema.',
+    )
+    auth_version = models.PositiveIntegerField(
+        default=1,
+        help_text='Versión de seguridad que invalida tokens emitidos antes de un cambio de contraseña.',
+    )
     area = models.ForeignKey(
         'areas.Area',
         on_delete=models.PROTECT,  # Cambiado a PROTECT
