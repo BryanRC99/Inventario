@@ -1,11 +1,15 @@
 from datetime import date
+from importlib import import_module
 from uuid import uuid4
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from areas.models import Area
+from auditoria.models import RegistroAuditoria
 from custodia.models import Custodia
 from custodia.scoping import custodias_creadas_por_administradores
 from custodia.views import CustodiaViewSet
@@ -81,3 +85,20 @@ class CustodiasCreadasPorAdministradoresTests(TestCase):
         self.assertEqual(len(por_defecto.data), 1)
         self.assertEqual(str(por_defecto.data[0]['id']), str(self.custodia_admin.id))
         self.assertEqual(len(todas.data), 3)
+
+    def test_migracion_recupera_autor_historico_desde_auditoria(self):
+        RegistroAuditoria.objects.create(
+            usuario=self.admin,
+            accion='crear',
+            modelo='Custodia',
+            objeto_id=str(self.custodia_legacy.pk),
+        )
+        migracion = import_module(
+            'custodia.migrations.0006_recuperar_creador_desde_auditoria'
+        )
+
+        with connection.schema_editor() as schema_editor:
+            migracion.recuperar_creadores(apps, schema_editor)
+
+        self.custodia_legacy.refresh_from_db()
+        self.assertEqual(self.custodia_legacy.creado_por_id, self.admin.pk)
