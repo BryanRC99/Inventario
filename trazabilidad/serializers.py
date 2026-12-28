@@ -3,8 +3,21 @@
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import Mantenimiento, Movimiento
+from .models import Mantenimiento, Movimiento, ReporteMovimiento, UMBRAL_REPORTE_MOVIMIENTOS_GRANDE
 
+
+class ReporteMovimientoSerializer(serializers.ModelSerializer):
+    """Expone el progreso del reporte solo a su solicitante."""
+
+    es_grande = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ReporteMovimiento
+        fields = ['id', 'formato', 'estado', 'total_registros', 'mensaje_error', 'creado_en', 'vence_en', 'es_grande']
+        read_only_fields = fields
+
+    def get_es_grande(self, obj):
+        return obj.total_registros >= UMBRAL_REPORTE_MOVIMIENTOS_GRANDE
 
 class MovimientoSerializer(serializers.ModelSerializer):
     activo_nombre = serializers.CharField(source='activo.nombre', read_only=True)

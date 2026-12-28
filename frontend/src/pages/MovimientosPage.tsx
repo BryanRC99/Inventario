@@ -1,6 +1,8 @@
 /** Consulta paginada del historial de movimientos de activos. */
 
 import { useEffect, useState } from 'react'
+import { Download, FileSpreadsheet, FileText, LoaderCircle } from 'lucide-react'
+import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
 import { Button } from '@/components/ui/button'
 import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
@@ -13,10 +15,20 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { listarMovimientos, type Movimiento, type TipoEvento } from '@/api/movimientos'
+import {
+  descargarReporteMovimientos,
+  listarMovimientos,
+  obtenerReporteMovimientos,
+  solicitarReporteMovimientos,
+  type FormatoReporteMovimientos,
+  type Movimiento,
+  type ReporteMovimientos,
+  type TipoEvento,
+} from '@/api/movimientos'
 import { SearchInput } from '@/components/search-input'
 import { PaginacionTabla } from '@/components/paginacion-tabla'
 import { TAMANO_PAGINA_HISTORIAL } from '@/api/paginacion'
+import { mensajeErrorApi } from '@/lib/errores-api'
 
 const BADGE_POR_EVENTO: Record<TipoEvento, 'default' | 'secondary' | 'outline' | 'destructive'> = {
   creacion: 'outline',
@@ -30,6 +42,8 @@ const BADGE_POR_EVENTO: Record<TipoEvento, 'default' | 'secondary' | 'outline' |
   escaneo_validacion: 'outline',
 }
 
+const CLAVE_REPORTE_MOVIMIENTOS = 'reporte_movimientos_activo'
+
 export default function MovimientosPage() {
   const [movimientos, setMovimientos] = useState<Movimiento[]>([])
   const [total, setTotal] = useState(0)
@@ -41,6 +55,10 @@ export default function MovimientosPage() {
   const [fDesde, setFDesde] = useState('')
   const [fHasta, setFHasta] = useState('')
   const [recarga, setRecarga] = useState(0)
+  const [reporte, setReporte] = useState<ReporteMovimientos | null>(null)
+  const [solicitandoFormato, setSolicitandoFormato] = useState<FormatoReporteMovimientos | null>(null)
+  const [descargando, setDescargando] = useState(false)
+  const [errorConsultaReporte, setErrorConsultaReporte] = useState('')
 
   useEffect(() => {
     let vigente = true
@@ -70,13 +88,112 @@ export default function MovimientosPage() {
     }
   }, [pagina, busqueda, fEvento, fDesde, fHasta, recarga])
 
+  useEffect(() => {
+    const idGuardado = localStorage.getItem(CLAVE_REPORTE_MOVIMIENTOS)
+    if (!idGuardado) return
+    let vigente = true
+    obtenerReporteMovimientos(idGuardado)
+      .then((guardado) => { if (vigente) setReporte(guardado) })
+      .catch((err) => {
+        if (!vigente) return
+        if ((err as { response?: { status?: number } })?.response?.status === 404) {
+          localStorage.removeItem(CLAVE_REPORTE_MOVIMIENTOS)
+        }
+      })
+    return () => { vigente = false }
+  }, [])
+
+  const reporteId = reporte?.id
+  const reporteEstado = reporte?.estado
+  useEffect(() => {
+    if (!reporteId || reporteEstado === 'listo' || reporteEstado === 'error') return
+    let vigente = true
+    let consultando = false
+    const timer = window.setInterval(async () => {
+      if (consultando) return
+      consultando = true
+      try {
+        const actualizado = await obtenerReporteMovimientos(reporteId)
+        if (!vigente) return
+        setErrorConsultaReporte('')
+        if (actualizado.estado === 'listo') toast.success('El reporte está listo para descargar.')
+        setReporte((actual) => actual ? { ...actualizado, mensaje: actual.mensaje } : actualizado)
+      } catch (err) {
+        if (!vigente) return
+        const httpStatus = (err as { response?: { status?: number } })?.response?.status
+        if (httpStatus === 404 || httpStatus === 410) {
+          localStorage.removeItem(CLAVE_REPORTE_MOVIMIENTOS)
+          setReporte(null)
+          toast.info('El reporte venció y se eliminó. Solicita uno nuevo si todavía lo necesitas.')
+        } else {
+          setErrorConsultaReporte('No se pudo consultar el avance. El sistema volverá a intentarlo.')
+        }
+      } finally {
+        consultando = false
+      }
+    }, 2500)
+    return () => {
+      vigente = false
+      window.clearInterval(timer)
+    }
+  }, [reporteId, reporteEstado])
+
+  const solicitarReporte = async (formato: FormatoReporteMovimientos) => {
+    setSolicitandoFormato(formato)
+    setReporte(null)
+    setErrorConsultaReporte('')
+    try {
+      const nuevo = await solicitarReporteMovimientos(formato, {
+        ...(fEvento ? { tipo_evento: fEvento as TipoEvento } : {}),
+        fecha_desde: fDesde,
+        fecha_hasta: fHasta,
+        search: busqueda.trim(),
+      })
+      setReporte(nuevo)
+      localStorage.setItem(CLAVE_REPORTE_MOVIMIENTOS, nuevo.id)
+      if (nuevo.es_grande) toast.info(nuevo.mensaje || 'El reporte es grande y puede tardar varios minutos.', { duration: 8000 })
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo solicitar el reporte de movimientos.'))
+    } finally {
+      setSolicitandoFormato(null)
+    }
+  }
+
+  const descargarReporte = async () => {
+    if (!reporte || reporte.estado !== 'listo') return
+    setDescargando(true)
+    try {
+      const archivo = await descargarReporteMovimientos(reporte.id)
+      const url = URL.createObjectURL(archivo)
+      const enlace = document.createElement('a')
+      enlace.href = url
+      enlace.download = `reporte_movimientos.${reporte.formato === 'excel' ? 'xlsx' : 'pdf'}`
+      enlace.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (err) {
+      toast.error(await mensajeErrorApi(err, 'No se pudo descargar el reporte. Solicita uno nuevo.'))
+    } finally {
+      setDescargando(false)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-lg font-semibold">Movimientos</h1>
-        <p className="text-sm text-muted-foreground">
-          Historial automático de eventos de cada activo
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold">Movimientos</h1>
+          <p className="text-sm text-muted-foreground">Historial automático de eventos de cada activo</p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" disabled={!!solicitandoFormato || !!reporte && ['pendiente', 'procesando'].includes(reporte.estado)} onClick={() => void solicitarReporte('excel')}>
+            {solicitandoFormato === 'excel' ? <LoaderCircle className="size-3.5 animate-spin" /> : <FileSpreadsheet className="size-3.5" />}
+            Excel
+          </Button>
+          <Button size="sm" variant="outline" disabled={!!solicitandoFormato || !!reporte && ['pendiente', 'procesando'].includes(reporte.estado)} onClick={() => void solicitarReporte('pdf')}>
+            {solicitandoFormato === 'pdf' ? <LoaderCircle className="size-3.5 animate-spin" /> : <FileText className="size-3.5" />}
+            PDF
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -97,6 +214,27 @@ export default function MovimientosPage() {
         </label>
         {(fEvento || fDesde || fHasta) && <Button size="sm" variant="ghost" onClick={() => { setFEvento(''); setFDesde(''); setFHasta(''); setPagina(1) }}>Limpiar filtros</Button>}
       </div>
+
+      {reporte && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2" role="status" aria-live="polite">
+          <div className="text-sm">
+            {reporte.estado === 'pendiente' && <p>Reporte en cola: {reporte.total_registros.toLocaleString('es-EC')} movimientos.</p>}
+            {reporte.estado === 'procesando' && (
+              <p>{reporte.es_grande ? 'Reporte grande en generación; puede tardar varios minutos.' : 'Generando el reporte.'} ({reporte.total_registros.toLocaleString('es-EC')} movimientos).</p>
+            )}
+            {reporte.estado === 'listo' && <p>Reporte listo. Incluye {reporte.total_registros.toLocaleString('es-EC')} movimientos.</p>}
+            {reporte.estado === 'error' && <p className="text-destructive">{reporte.mensaje_error || 'No se pudo generar el reporte. Solicítalo nuevamente o contacta a Sistemas.'}</p>}
+            {reporte.mensaje && ['pendiente', 'procesando'].includes(reporte.estado) && <p className="mt-0.5 text-xs text-muted-foreground">{reporte.mensaje}</p>}
+            {errorConsultaReporte && <p className="mt-0.5 text-xs text-destructive">{errorConsultaReporte}</p>}
+          </div>
+          {reporte.estado === 'listo' && (
+            <Button size="sm" onClick={() => void descargarReporte()} disabled={descargando}>
+              {descargando ? <LoaderCircle className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
+              Descargar {reporte.formato === 'excel' ? 'Excel' : 'PDF'}
+            </Button>
+          )}
+        </div>
+      )}
 
       {errorCarga && <ErrorCarga error={errorCarga} onReintentar={() => setRecarga((n) => n + 1)} />}
       <div className={errorCarga ? 'hidden' : 'rounded-md border'}>

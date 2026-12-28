@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 12mm 9mm 16mm;
+      @bottom-right {
+        content: "Página " counter(page) " de " counter(pages);
+        color: #64748b;
+        font-size: 8pt;
+      }
+    }
+    body { font-family: sans-serif; color: #172033; font-size: 8pt; }
+    h1 { margin: 0 0 3mm; font-size: 17pt; }
+    .meta { margin: 0 0 2mm; color: #475569; }
+    .filtros { margin: 3mm 0 4mm; padding: 2mm; border: 1px solid #cbd5e1; }
+    .filtros span { display: inline-block; margin-right: 5mm; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    thead { display: table-header-group; }
+    th, td { border: 1px solid #cbd5e1; padding: 1.5mm; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #111827; color: white; font-size: 7pt; }
+    tr:nth-child(even) { background: #f8fafc; }
+    th:nth-child(1) { width: 11%; }
+    th:nth-child(2) { width: 10%; }
+    th:nth-child(3) { width: 10%; }
+    th:nth-child(4) { width: 15%; }
+    th:nth-child(5) { width: 11%; }
+    th:nth-child(6) { width: 10%; }
+    th:nth-child(7), th:nth-child(8) { width: 11%; }
+    th:nth-child(9) { width: 21%; }
+  </style>
+</head>
+<body>
+  <h1>Reporte de movimientos de activos</h1>
+  <p class="meta">Generado: {{ fecha_generacion }} · {{ total }} movimiento(s)</p>
+  {% if filtros %}
+    <div class="filtros"><strong>Filtros aplicados:</strong>
+      {% for etiqueta, valor in filtros %}<span>{{ etiqueta }}: {{ valor }}</span>{% endfor %}
+    </div>
+  {% else %}
+    <p class="filtros">Sin filtros: se incluyen todos los movimientos visibles para tu usuario.</p>
+  {% endif %}
+  <table>
+    <thead><tr>
+      <th>Fecha y hora</th><th>Código</th><th>Etiqueta</th><th>Activo</th><th>Evento</th>
+      <th>Usuario</th><th>Ubicación origen</th><th>Ubicación destino</th><th>Detalle</th>
+    </tr></thead>
+    <tbody>

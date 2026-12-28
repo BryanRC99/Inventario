@@ -49,6 +49,23 @@ services:
       retries: 10
       start_period: 30s
 
+  report-worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      PRIVATE_MEDIA_ROOT: /app/private_media
+      RESPALDOS_ROOT: /app/respaldos
+    entrypoint: ["python", "manage.py", "procesar_reportes_movimientos"]
+    command: ["--poll-seconds", "2"]
+    volumes:
+      - private_media_data:/app/private_media
+    depends_on:
+      backend:
+        condition: service_healthy
+
   web:
     build: ./frontend
     restart: unless-stopped
