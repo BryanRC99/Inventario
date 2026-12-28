@@ -2,6 +2,7 @@
 
 import uuid
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -38,6 +39,13 @@ class Custodia(models.Model):
         help_text='Vacío = custodia activa actualmente.',
     )
     tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.PRINCIPAL)
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='custodias_creadas',
+    )
 
     class Meta:
         ordering = ['-fecha_inicio']

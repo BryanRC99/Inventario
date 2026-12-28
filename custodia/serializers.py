@@ -21,6 +21,7 @@ class CustodiaSerializer(serializers.ModelSerializer):
     )
     area_nombre = serializers.CharField(source='area.nombre', read_only=True, default=None)
     activa = serializers.SerializerMethodField()
+    creado_por = serializers.UUIDField(source='creado_por_id', read_only=True, allow_null=True)
     ubicacion_destino = serializers.PrimaryKeyRelatedField(
         queryset=Ubicacion.objects.all(), write_only=True, required=False
     )
@@ -42,6 +43,7 @@ class CustodiaSerializer(serializers.ModelSerializer):
             'fecha_fin',
             'tipo',
             'activa',
+            'creado_por',
             'ubicacion_destino',
         ]
 

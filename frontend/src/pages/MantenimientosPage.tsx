@@ -37,6 +37,9 @@ export default function MantenimientosPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [mantenimientoEditando, setMantenimientoEditando] = useState<Mantenimiento | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [fProveedor, setFProveedor] = useState('')
+  const [fDesde, setFDesde] = useState('')
+  const [fHasta, setFHasta] = useState('')
   const [recarga, setRecarga] = useState(0)
 
   useEffect(() => {
@@ -44,7 +47,11 @@ export default function MantenimientosPage() {
     setLoading(true)
     setErrorCarga(null)
     const timer = window.setTimeout(() => {
-      listarMantenimientos(pagina, busqueda)
+      listarMantenimientos(pagina, busqueda, {
+        proveedor: fProveedor,
+        fecha_desde: fDesde,
+        fecha_hasta: fHasta,
+      })
         .then((respuesta) => {
           if (!vigente) return
           setMantenimientos(respuesta.results)
@@ -61,7 +68,7 @@ export default function MantenimientosPage() {
       vigente = false
       window.clearTimeout(timer)
     }
-  }, [pagina, busqueda, recarga])
+  }, [pagina, busqueda, fProveedor, fDesde, fHasta, recarga])
 
   useEffect(() => {
     let vigente = true
@@ -112,11 +119,24 @@ export default function MantenimientosPage() {
         </Button>
       </div>
 
-      <SearchInput
-        value={busqueda}
-        onChange={(value) => { setBusqueda(value); setPagina(1) }}
-        placeholder="Buscar por activo o problema..."
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput
+          value={busqueda}
+          onChange={(value) => { setBusqueda(value); setPagina(1) }}
+          placeholder="Buscar por activo o problema..."
+        />
+        <select aria-label="Filtrar por proveedor" className="h-8 max-w-56 rounded-md border bg-background px-2 text-sm" value={fProveedor} onChange={(e) => { setFProveedor(e.target.value); setPagina(1) }}>
+          <option value="">Todos los proveedores</option>
+          {proveedores.map((proveedor) => <option key={proveedor.id} value={proveedor.id}>{proveedor.nombre}</option>)}
+        </select>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">Desde
+          <input type="date" className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" value={fDesde} onChange={(e) => { setFDesde(e.target.value); setPagina(1) }} />
+        </label>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">Hasta
+          <input type="date" className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" value={fHasta} onChange={(e) => { setFHasta(e.target.value); setPagina(1) }} />
+        </label>
+        {(fProveedor || fDesde || fHasta) && <Button size="sm" variant="ghost" onClick={() => { setFProveedor(''); setFDesde(''); setFHasta(''); setPagina(1) }}>Limpiar filtros</Button>}
+      </div>
 
       {errorCarga && <ErrorCarga error={errorCarga} onReintentar={() => setRecarga((n) => n + 1)} />}
       <div className={errorCarga ? 'hidden' : 'rounded-md border'}>

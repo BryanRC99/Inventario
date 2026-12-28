@@ -1,6 +1,6 @@
 /** Asignación, reasignación, consulta y cierre de custodias. */
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Plus, Pencil, Eye, CheckCircle2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorCarga } from '@/components/error-carga'
@@ -30,16 +30,19 @@ import {
 import { listarPersonas, type Persona } from '@/api/personas'
 import { listarAreas, type Area } from '@/api/areas'
 import { listarUbicaciones, type Ubicacion } from '@/api/ubicaciones'
+import { listarEmpresas, type Empresa } from '@/api/empresas'
 import { abrirPdfActa, crearActa } from '@/api/actas'
 import { SearchInput } from '@/components/search-input'
-import { coincide } from '@/lib/normalizar-texto'
 import { hoyLocal } from '@/lib/fechas'
+import { useAuth } from '@/context/AuthContext'
 
 export default function CustodiasPage() {
+  const { usuario } = useAuth()
   const [custodias, setCustodias] = useState<Custodia[]>([])
   const [personas, setPersonas] = useState<Persona[]>([])
   const [areas, setAreas] = useState<Area[]>([])
   const [ubicaciones, setUbicaciones] = useState<Ubicacion[]>([])
+  const [empresas, setEmpresas] = useState<Empresa[]>([])
   const [loading, setLoading] = useState(true)
   const [errorCarga, setErrorCarga] = useState<ErrorCargaTipo | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -49,40 +52,55 @@ export default function CustodiasPage() {
   const [custodiaAFinalizar, setCustodiaAFinalizar] = useState<Custodia | null>(null)
   const [reasignandoActivoId, setReasignandoActivoId] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [fTipo, setFTipo] = useState('')
+  const [fEstado, setFEstado] = useState('')
+  const [fDesde, setFDesde] = useState('')
+  const [fHasta, setFHasta] = useState('')
+  const [fCreador, setFCreador] = useState<'admin' | 'todos'>('admin')
+  const [fEmpresa, setFEmpresa] = useState('')
+  const [fPersona, setFPersona] = useState('')
+  const [fArea, setFArea] = useState('')
 
-  const cargarTodo = async () => {
+  const cargarTodo = useCallback(async () => {
     setLoading(true)
     setErrorCarga(null)
     try {
-      const [custodiasData, personasData, areasData, ubicacionesData] =
+      const [custodiasData, personasData, areasData, ubicacionesData, empresasData] =
         await Promise.all([
-          listarCustodias(),
+          listarCustodias({
+            search: busqueda,
+            ...(fTipo ? { tipo: fTipo as 'principal' | 'secundario' } : {}),
+            ...(fEstado ? { activa: fEstado === 'activa' } : {}),
+            fecha_inicio_desde: fDesde,
+            fecha_inicio_hasta: fHasta,
+            empresa: fEmpresa,
+            persona: fPersona,
+            area: fArea,
+            ...(usuario?.rol === 'admin' ? { creador: fCreador } : {}),
+          }),
           listarPersonas(),
           listarAreas(),
           listarUbicaciones(),
+          listarEmpresas(),
         ])
       setCustodias(custodiasData)
       setPersonas(personasData)
       setAreas(areasData)
       setUbicaciones(ubicacionesData)
+      setEmpresas(empresasData)
     } catch (err) {
       setErrorCarga(clasificarErrorCarga(err))
     } finally {
       setLoading(false)
     }
-  }
+  }, [busqueda, fTipo, fEstado, fDesde, fHasta, fEmpresa, fPersona, fArea, fCreador, usuario?.rol])
 
   useEffect(() => {
-    cargarTodo()
-  }, [])
+    const timer = window.setTimeout(() => { void cargarTodo() }, 250)
+    return () => window.clearTimeout(timer)
+  }, [cargarTodo])
 
-  const custodiasFiltradas = custodias.filter(
-    (c) =>
-      coincide(c.activo_nombre, busqueda) ||
-      coincide(c.activo_codigo, busqueda) ||
-      coincide(c.persona_nombre, busqueda) ||
-      coincide(c.area_nombre, busqueda),
-  )
+  const custodiasFiltradas = custodias
 
   const abrirCrear = () => {
     setCustodiaEditando(null)
@@ -155,11 +173,50 @@ export default function CustodiasPage() {
         </Button>
       </div>
 
-      <SearchInput
-        value={busqueda}
-        onChange={setBusqueda}
-        placeholder="Buscar por activo o custodio..."
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput
+          value={busqueda}
+          onChange={setBusqueda}
+          placeholder="Buscar por activo o custodio..."
+        />
+        <select aria-label="Filtrar por tipo de custodia" className="h-8 rounded-md border bg-background px-2 text-sm" value={fTipo} onChange={(e) => setFTipo(e.target.value)}>
+          <option value="">Todos los tipos</option>
+          <option value="principal">Principal</option>
+          <option value="secundario">Secundario</option>
+        </select>
+        <select aria-label="Filtrar por estado" className="h-8 rounded-md border bg-background px-2 text-sm" value={fEstado} onChange={(e) => setFEstado(e.target.value)}>
+          <option value="">Todos los estados</option>
+          <option value="activa">Activas</option>
+          <option value="finalizada">Finalizadas</option>
+        </select>
+        <select aria-label="Filtrar por empresa" className="h-8 max-w-48 rounded-md border bg-background px-2 text-sm" value={fEmpresa} onChange={(e) => setFEmpresa(e.target.value)}>
+          <option value="">Todas las empresas</option>
+          {empresas.map((empresa) => <option key={empresa.id} value={empresa.id}>{empresa.nombre}</option>)}
+        </select>
+        <select aria-label="Filtrar por persona" className="h-8 max-w-48 rounded-md border bg-background px-2 text-sm" value={fPersona} onChange={(e) => setFPersona(e.target.value)}>
+          <option value="">Todas las personas</option>
+          {personas.map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre_completo}</option>)}
+        </select>
+        <select aria-label="Filtrar por área" className="h-8 max-w-48 rounded-md border bg-background px-2 text-sm" value={fArea} onChange={(e) => setFArea(e.target.value)}>
+          <option value="">Todas las áreas</option>
+          {areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
+        </select>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">Desde
+          <input type="date" className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" value={fDesde} onChange={(e) => setFDesde(e.target.value)} />
+        </label>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">Hasta
+          <input type="date" className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" value={fHasta} onChange={(e) => setFHasta(e.target.value)} />
+        </label>
+        {usuario?.rol === 'admin' && (
+          <select aria-label="Filtrar por creador" className="h-8 rounded-md border bg-background px-2 text-sm" value={fCreador} onChange={(e) => setFCreador(e.target.value as 'admin' | 'todos')}>
+            <option value="admin">Sistemas y antiguas</option>
+            <option value="todos">Todos los creadores</option>
+          </select>
+        )}
+        {(fTipo || fEstado || fDesde || fHasta || fEmpresa || fPersona || fArea || (usuario?.rol === 'admin' && fCreador !== 'admin')) && (
+          <Button size="sm" variant="ghost" onClick={() => { setFTipo(''); setFEstado(''); setFDesde(''); setFHasta(''); setFCreador('admin'); setFEmpresa(''); setFPersona(''); setFArea('') }}>Limpiar filtros</Button>
+        )}
+      </div>
 
       {errorCarga && <ErrorCarga error={errorCarga} onReintentar={cargarTodo} />}
       <div className={errorCarga ? 'hidden' : 'rounded-md border'}>

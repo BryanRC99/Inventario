@@ -10,6 +10,8 @@ export type TipoEvento =
   | 'traslado'
   | 'mantenimiento'
   | 'baja'
+  | 'cambio_estado'
+  | 'cambio_empresa'
   | 'escaneo_validacion'
 
 export interface Movimiento {
@@ -33,9 +35,14 @@ export interface Movimiento {
 export async function listarMovimientos(
   page: number,
   search: string,
+  filtros: { tipo_evento?: TipoEvento; fecha_desde?: string; fecha_hasta?: string } = {},
 ): Promise<Pagina<Movimiento>> {
   const { data } = await api.get('/trazabilidad/movimientos/', {
-    params: { page, ...(search.trim() ? { search: search.trim().slice(0, 100) } : {}) },
+    params: {
+      page,
+      ...(search.trim() ? { search: search.trim().slice(0, 100) } : {}),
+      ...Object.fromEntries(Object.entries(filtros).filter(([, valor]) => valor)),
+    },
   })
   return data
 }

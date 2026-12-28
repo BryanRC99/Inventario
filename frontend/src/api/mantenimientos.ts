@@ -31,9 +31,14 @@ export type MantenimientoInput = {
 export async function listarMantenimientos(
   page: number,
   search: string,
+  filtros: { proveedor?: string; fecha_desde?: string; fecha_hasta?: string } = {},
 ): Promise<Pagina<Mantenimiento>> {
   const { data } = await api.get('/trazabilidad/mantenimientos/', {
-    params: { page, ...(search.trim() ? { search: search.trim().slice(0, 100) } : {}) },
+    params: {
+      page,
+      ...(search.trim() ? { search: search.trim().slice(0, 100) } : {}),
+      ...Object.fromEntries(Object.entries(filtros).filter(([, valor]) => valor)),
+    },
   })
   return data
 }

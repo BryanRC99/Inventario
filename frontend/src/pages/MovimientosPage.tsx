@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ErrorCarga } from '@/components/error-carga'
+import { Button } from '@/components/ui/button'
 import { clasificarErrorCarga, type ErrorCarga as ErrorCargaTipo } from '@/lib/errores-api'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -24,6 +25,8 @@ const BADGE_POR_EVENTO: Record<TipoEvento, 'default' | 'secondary' | 'outline' |
   traslado: 'secondary',
   mantenimiento: 'outline',
   baja: 'destructive',
+  cambio_estado: 'secondary',
+  cambio_empresa: 'secondary',
   escaneo_validacion: 'outline',
 }
 
@@ -34,6 +37,9 @@ export default function MovimientosPage() {
   const [loading, setLoading] = useState(true)
   const [errorCarga, setErrorCarga] = useState<ErrorCargaTipo | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [fEvento, setFEvento] = useState('')
+  const [fDesde, setFDesde] = useState('')
+  const [fHasta, setFHasta] = useState('')
   const [recarga, setRecarga] = useState(0)
 
   useEffect(() => {
@@ -41,7 +47,11 @@ export default function MovimientosPage() {
     setLoading(true)
     setErrorCarga(null)
     const timer = window.setTimeout(() => {
-      listarMovimientos(pagina, busqueda)
+      listarMovimientos(pagina, busqueda, {
+        ...(fEvento ? { tipo_evento: fEvento as TipoEvento } : {}),
+        fecha_desde: fDesde,
+        fecha_hasta: fHasta,
+      })
         .then((respuesta) => {
           if (!vigente) return
           setMovimientos(respuesta.results)
@@ -58,7 +68,7 @@ export default function MovimientosPage() {
       vigente = false
       window.clearTimeout(timer)
     }
-  }, [pagina, busqueda, recarga])
+  }, [pagina, busqueda, fEvento, fDesde, fHasta, recarga])
 
   return (
     <div className="flex flex-col gap-4">
@@ -69,11 +79,24 @@ export default function MovimientosPage() {
         </p>
       </div>
 
-      <SearchInput
-        value={busqueda}
-        onChange={(value) => { setBusqueda(value); setPagina(1) }}
-        placeholder="Buscar por activo, evento o usuario..."
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput
+          value={busqueda}
+          onChange={(value) => { setBusqueda(value); setPagina(1) }}
+          placeholder="Buscar por activo, evento o usuario..."
+        />
+        <select aria-label="Filtrar por evento" className="h-8 rounded-md border bg-background px-2 text-sm" value={fEvento} onChange={(e) => { setFEvento(e.target.value); setPagina(1) }}>
+          <option value="">Todos los eventos</option>
+          {Object.entries({ creacion: 'Creación', asignacion: 'Asignación', devolucion: 'Devolución', traslado: 'Traslado', mantenimiento: 'Mantenimiento', baja: 'Baja', cambio_estado: 'Cambio de estado', cambio_empresa: 'Cambio de empresa', escaneo_validacion: 'Escaneo validado' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">Desde
+          <input type="date" className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" value={fDesde} onChange={(e) => { setFDesde(e.target.value); setPagina(1) }} />
+        </label>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">Hasta
+          <input type="date" className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" value={fHasta} onChange={(e) => { setFHasta(e.target.value); setPagina(1) }} />
+        </label>
+        {(fEvento || fDesde || fHasta) && <Button size="sm" variant="ghost" onClick={() => { setFEvento(''); setFDesde(''); setFHasta(''); setPagina(1) }}>Limpiar filtros</Button>}
+      </div>
 
       {errorCarga && <ErrorCarga error={errorCarga} onReintentar={() => setRecarga((n) => n + 1)} />}
       <div className={errorCarga ? 'hidden' : 'rounded-md border'}>

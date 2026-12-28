@@ -19,6 +19,7 @@ export interface Custodia {
   fecha_fin: string | null
   tipo: TipoCustodia
   activa: boolean
+  creado_por: string | null
 }
 
 export type CustodiaInput = {
@@ -30,8 +31,22 @@ export type CustodiaInput = {
   tipo: TipoCustodia
 }
 
-export async function listarCustodias(): Promise<Custodia[]> {
-  const { data } = await api.get('/custodia/custodias/')
+export type FiltrosCustodias = {
+  search?: string
+  activo?: string
+  persona?: string
+  area?: string
+  empresa?: string
+  tipo?: TipoCustodia
+  activa?: boolean
+  fecha_inicio_desde?: string
+  fecha_inicio_hasta?: string
+  creador?: 'admin' | 'todos'
+}
+
+export async function listarCustodias(filtros: FiltrosCustodias = {}): Promise<Custodia[]> {
+  const params = Object.fromEntries(Object.entries(filtros).filter(([, valor]) => valor !== '' && valor !== undefined))
+  const { data } = await api.get('/custodia/custodias/', { params })
   return data
 }
 
@@ -62,6 +77,6 @@ export async function cerrarCustodia(
 }
 
 export async function listarCustodiasPorActivo(activoId: string): Promise<Custodia[]> {
-  const { data } = await api.get('/custodia/custodias/', { params: { activo: activoId } })
+  const { data } = await api.get('/custodia/custodias/', { params: { activo: activoId, creador: 'todos' } })
   return data
 }
