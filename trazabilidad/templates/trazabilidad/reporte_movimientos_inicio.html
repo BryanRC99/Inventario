@@ -5,31 +5,35 @@
   <style>
     @page {
       size: A4 landscape;
-      margin: 12mm 9mm 16mm;
+      margin: 11mm 8mm 15mm;
       @bottom-right {
         content: "Página " counter(page) " de " counter(pages);
         color: #64748b;
         font-size: 8pt;
       }
     }
-    body { font-family: sans-serif; color: #172033; font-size: 8pt; }
-    h1 { margin: 0 0 3mm; font-size: 17pt; }
-    .meta { margin: 0 0 2mm; color: #475569; }
-    .filtros { margin: 3mm 0 4mm; padding: 2mm; border: 1px solid #cbd5e1; }
-    .filtros span { display: inline-block; margin-right: 5mm; }
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; color: #172033; font-size: 8pt; line-height: 1.25; }
+    h1 { margin: 0 0 2mm; color: #111827; font-size: 16pt; }
+    .meta { margin: 0 0 2mm; color: #475569; font-size: 8.5pt; }
+    .filtros { margin: 2.5mm 0 3.5mm; padding: 2mm 2.5mm; border: 1px solid #cbd5e1; background: #f8fafc; }
+    .filtros span { display: inline; margin-right: 4mm; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     thead { display: table-header-group; }
-    th, td { border: 1px solid #cbd5e1; padding: 1.5mm; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-    th { background: #111827; color: white; font-size: 7pt; }
-    tr:nth-child(even) { background: #f8fafc; }
-    th:nth-child(1) { width: 11%; }
-    th:nth-child(2) { width: 10%; }
-    th:nth-child(3) { width: 10%; }
-    th:nth-child(4) { width: 15%; }
-    th:nth-child(5) { width: 11%; }
-    th:nth-child(6) { width: 10%; }
-    th:nth-child(7), th:nth-child(8) { width: 11%; }
-    th:nth-child(9) { width: 21%; }
+    th, td {
+      border: 0.4pt solid #cbd5e1;
+      padding: 1.35mm 1.5mm;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-wrap: break-word;
+    }
+    th { background: #172033; color: white; font-size: 7.8pt; font-weight: 700; }
+    td { font-size: 8.3pt; }
+    tbody tr:nth-child(even) { background: #f5f7fa; }
+    tbody tr { break-inside: avoid; page-break-inside: avoid; }
+    td:nth-child(1) { white-space: nowrap; }
+    td:nth-child(9) { white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -43,8 +47,13 @@
     <p class="filtros">Sin filtros: se incluyen todos los movimientos visibles para tu usuario.</p>
   {% endif %}
   <table>
+    <colgroup>
+      <col style="width: 12%"><col style="width: 9%"><col style="width: 8%">
+      <col style="width: 15%"><col style="width: 9%"><col style="width: 8%">
+      <col style="width: 9%"><col style="width: 9%"><col style="width: 21%">
+    </colgroup>
     <thead><tr>
       <th>Fecha y hora</th><th>Código</th><th>Etiqueta</th><th>Activo</th><th>Evento</th>
-      <th>Usuario</th><th>Ubicación origen</th><th>Ubicación destino</th><th>Detalle</th>
+      <th>Usuario</th><th>Ubicación origen</th><th>Ubicación destino</th><th>Detalle / observaciones</th>
     </tr></thead>
     <tbody>
