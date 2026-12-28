@@ -1,6 +1,5 @@
 """API de custodias con consultas restringidas al alcance del usuario."""
 
-from django.db.models import Q
 from django_filters import rest_framework as filters
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
@@ -44,7 +43,7 @@ class CustodiaViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']
 
     def get_queryset(self):
-        from .scoping import custodias_visibles
+        from .scoping import custodias_de_sistemas, custodias_visibles
 
         base = Custodia.objects.select_related(
             'activo', 'activo__categoria', 'activo__ubicacion', 'persona', 'area'
@@ -54,11 +53,7 @@ class CustodiaViewSet(viewsets.ModelViewSet):
         if (user.is_superuser or user.rol == 'admin') and self.action == 'list':
             creador = self.request.query_params.get('creador', 'admin')
             if creador != 'todos':
-                queryset = queryset.filter(
-                    Q(creado_por__rol='admin')
-                    | Q(creado_por__is_superuser=True)
-                    | Q(creado_por__isnull=True)
-                )
+                queryset = custodias_de_sistemas(queryset)
         return queryset
 
     def perform_create(self, serializer):

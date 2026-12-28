@@ -50,7 +50,7 @@ export interface ReporteMovimientos {
 export async function listarMovimientos(
   page: number,
   search: string,
-  filtros: { tipo_evento?: TipoEvento; fecha_desde?: string; fecha_hasta?: string } = {},
+  filtros: { tipo_evento?: TipoEvento; fecha_desde?: string; fecha_hasta?: string; creador?: 'admin' | 'todos' } = {},
 ): Promise<Pagina<Movimiento>> {
   const { data } = await api.get('/trazabilidad/movimientos/', {
     params: {
@@ -64,7 +64,7 @@ export async function listarMovimientos(
 
 export async function solicitarReporteMovimientos(
   formato: FormatoReporteMovimientos,
-  filtros: { tipo_evento?: TipoEvento; fecha_desde?: string; fecha_hasta?: string; search?: string },
+  filtros: { tipo_evento?: TipoEvento; fecha_desde?: string; fecha_hasta?: string; search?: string; creador?: 'admin' | 'todos' },
 ): Promise<ReporteMovimientos> {
   const params = Object.fromEntries(
     Object.entries(filtros).filter(([, valor]) => valor !== undefined && valor !== ''),

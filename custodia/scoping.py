@@ -21,7 +21,7 @@ def custodias_visibles(user, queryset):
     if ve_todo_en_sus_empresas(user):
         return queryset
 
-    q = Q(activo__creado_por=user)
+    q = Q(creado_por=user) | Q(activo__creado_por=user)
     if user.area_id:
         q |= (
             Q(area_id=user.area_id)
@@ -29,3 +29,14 @@ def custodias_visibles(user, queryset):
             | Q(activo__area_creador_id=user.area_id)
         )
     return queryset.filter(q).distinct()
+
+
+def custodias_de_sistemas(queryset):
+    """Custodias creadas por Sistemas, ligadas a activos suyos o históricas sin autor."""
+    return queryset.filter(
+        Q(creado_por__rol='admin')
+        | Q(creado_por__is_superuser=True)
+        | Q(activo__creado_por__rol='admin')
+        | Q(activo__creado_por__is_superuser=True)
+        | Q(creado_por__isnull=True)
+    ).distinct()

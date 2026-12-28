@@ -29,6 +29,7 @@ import { SearchInput } from '@/components/search-input'
 import { PaginacionTabla } from '@/components/paginacion-tabla'
 import { TAMANO_PAGINA_HISTORIAL } from '@/api/paginacion'
 import { mensajeErrorApi } from '@/lib/errores-api'
+import { useAuth } from '@/context/AuthContext'
 
 const BADGE_POR_EVENTO: Record<TipoEvento, 'default' | 'secondary' | 'outline' | 'destructive'> = {
   creacion: 'outline',
@@ -45,6 +46,8 @@ const BADGE_POR_EVENTO: Record<TipoEvento, 'default' | 'secondary' | 'outline' |
 const CLAVE_REPORTE_MOVIMIENTOS = 'reporte_movimientos_activo'
 
 export default function MovimientosPage() {
+  const { usuario } = useAuth()
+  const esAdmin = usuario?.rol === 'admin'
   const [movimientos, setMovimientos] = useState<Movimiento[]>([])
   const [total, setTotal] = useState(0)
   const [pagina, setPagina] = useState(1)
@@ -54,6 +57,7 @@ export default function MovimientosPage() {
   const [fEvento, setFEvento] = useState('')
   const [fDesde, setFDesde] = useState('')
   const [fHasta, setFHasta] = useState('')
+  const [fCreador, setFCreador] = useState<'admin' | 'todos'>('admin')
   const [recarga, setRecarga] = useState(0)
   const [reporte, setReporte] = useState<ReporteMovimientos | null>(null)
   const [solicitandoFormato, setSolicitandoFormato] = useState<FormatoReporteMovimientos | null>(null)
@@ -69,6 +73,7 @@ export default function MovimientosPage() {
         ...(fEvento ? { tipo_evento: fEvento as TipoEvento } : {}),
         fecha_desde: fDesde,
         fecha_hasta: fHasta,
+        ...(esAdmin ? { creador: fCreador } : {}),
       })
         .then((respuesta) => {
           if (!vigente) return
@@ -86,7 +91,7 @@ export default function MovimientosPage() {
       vigente = false
       window.clearTimeout(timer)
     }
-  }, [pagina, busqueda, fEvento, fDesde, fHasta, recarga])
+  }, [pagina, busqueda, fEvento, fDesde, fHasta, esAdmin, fCreador, recarga])
 
   useEffect(() => {
     const idGuardado = localStorage.getItem(CLAVE_REPORTE_MOVIMIENTOS)
@@ -148,6 +153,7 @@ export default function MovimientosPage() {
         fecha_desde: fDesde,
         fecha_hasta: fHasta,
         search: busqueda.trim(),
+        ...(esAdmin ? { creador: fCreador } : {}),
       })
       setReporte(nuevo)
       localStorage.setItem(CLAVE_REPORTE_MOVIMIENTOS, nuevo.id)
@@ -206,6 +212,16 @@ export default function MovimientosPage() {
           <option value="">Todos los eventos</option>
           {Object.entries({ creacion: 'Creación', asignacion: 'Asignación', devolucion: 'Devolución', traslado: 'Traslado', mantenimiento: 'Mantenimiento', baja: 'Baja', cambio_estado: 'Cambio de estado', cambio_empresa: 'Cambio de empresa', escaneo_validacion: 'Escaneo validado' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
+        {esAdmin && (
+          <div className="flex gap-1" role="group" aria-label="Filtrar movimientos por creador">
+            <Button size="sm" variant={fCreador === 'admin' ? 'default' : 'outline'} onClick={() => setFCreador('admin')}>
+              Sistemas y relacionados
+            </Button>
+            <Button size="sm" variant={fCreador === 'todos' ? 'default' : 'outline'} onClick={() => setFCreador('todos')}>
+              Todos los movimientos
+            </Button>
+          </div>
+        )}
         <label className="flex items-center gap-1 text-xs text-muted-foreground">Desde
           <input type="date" className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" value={fDesde} onChange={(e) => { setFDesde(e.target.value); setPagina(1) }} />
         </label>

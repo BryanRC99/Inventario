@@ -209,7 +209,7 @@ export default function CustodiasPage() {
         </label>
         {usuario?.rol === 'admin' && (
           <select aria-label="Filtrar por creador" className="h-8 rounded-md border bg-background px-2 text-sm" value={fCreador} onChange={(e) => setFCreador(e.target.value as 'admin' | 'todos')}>
-            <option value="admin">Sistemas y antiguas</option>
+            <option value="admin">Sistemas y relacionados</option>
             <option value="todos">Todos los creadores</option>
           </select>
         )}

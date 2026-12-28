@@ -64,6 +64,7 @@ def _descripcion_filtros(reporte):
         'fecha_desde': 'Desde',
         'fecha_hasta': 'Hasta',
         'search': 'Búsqueda',
+        'creador': 'Creador',
     }
     tipos = dict(Movimiento.TipoEvento.choices)
     resultado = []
@@ -71,6 +72,8 @@ def _descripcion_filtros(reporte):
         texto = ', '.join(str(item) for item in valor) if isinstance(valor, list) else str(valor)
         if clave == 'tipo_evento':
             texto = tipos.get(texto, texto)
+        if clave == 'creador':
+            texto = {'admin': 'Sistemas y relacionados', 'todos': 'Todos los movimientos'}.get(texto, texto)
         resultado.append((etiquetas.get(clave, clave), texto))
     return resultado
 

@@ -16,10 +16,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 
-from usuarios.alcance import filtrar_por_empresas, ve_todo_en_sus_empresas
+from usuarios.alcance import es_admin, filtrar_por_empresas, ve_todo_en_sus_empresas
 from usuarios.permissions import PasswordChangeRequiredPermission, PermisoPorRol
 
 from .models import Mantenimiento, Movimiento, ReporteMovimiento, UMBRAL_REPORTE_MOVIMIENTOS_GRANDE
+from .scoping import movimientos_de_sistemas
 from .serializers import MantenimientoSerializer, MovimientoSerializer, ReporteMovimientoSerializer
 
 
@@ -63,6 +64,7 @@ class MovimientoFilter(RangoFechaFilter):
     activo = filters.UUIDFilter(field_name='activo_id')
     tipo_evento = filters.ChoiceFilter(choices=Movimiento.TipoEvento.choices)
     search = filters.CharFilter(method='filtrar_busqueda', max_length=100)
+    creador = filters.CharFilter(method='filtrar_creador', max_length=12)
 
     CAMPOS_BUSQUEDA = (
         'activo__codigo_interno', 'activo__etiqueta_origen', 'activo__nombre',
@@ -72,8 +74,17 @@ class MovimientoFilter(RangoFechaFilter):
 
     class Meta:
         model = Movimiento
-        fields = ['activo', 'tipo_evento', 'fecha_desde', 'fecha_hasta', 'search']
+        fields = ['activo', 'tipo_evento', 'fecha_desde', 'fecha_hasta', 'search', 'creador']
         date_field = 'fecha_hora'
+
+    def __init__(self, *args, **kwargs):
+        request = kwargs.get('request')
+        data = kwargs.get('data')
+        if request and es_admin(request.user) and data is not None and not data.get('creador'):
+            data = data.copy()
+            data['creador'] = 'admin'
+            kwargs['data'] = data
+        super().__init__(*args, **kwargs)
 
     def filtrar_busqueda(self, queryset, name, value):
         value = (value or '').strip()
@@ -85,6 +96,17 @@ class MovimientoFilter(RangoFechaFilter):
                 condicion |= Q(**{f'{campo}__icontains': termino})
             queryset = queryset.filter(condicion)
         return queryset
+
+    def filtrar_creador(self, queryset, name, value):
+        request = getattr(self, 'request', None)
+        user = getattr(request, 'user', None)
+        if not user or not es_admin(user):
+            raise ValidationError({'creador': ['Solo Sistemas puede cambiar este filtro.']})
+        if value == 'todos':
+            return queryset
+        if value == 'admin':
+            return movimientos_de_sistemas(queryset)
+        raise ValidationError({'creador': ['El filtro de creador no es válido.']})
 
     def filter_queryset(self, queryset):
         if not self.is_valid():
@@ -123,7 +145,7 @@ def _filtrar_por_rol(user, base):
     if ve_todo_en_sus_empresas(user):
         return base
 
-    q = Q(activo__creado_por=user)
+    q = Q(usuario=user) | Q(activo__creado_por=user)
     if user.area_id:
         q |= (
             Q(activo__area_creador_id=user.area_id)
@@ -153,7 +175,7 @@ class MovimientoViewSet(viewsets.ReadOnlyModelViewSet):
         if formato not in (ReporteMovimiento.Formato.EXCEL, ReporteMovimiento.Formato.PDF):
             raise ValidationError({'formato': ['Selecciona Excel o PDF para el reporte.']})
 
-        permitidos = {'activo', 'tipo_evento', 'fecha_desde', 'fecha_hasta', 'search'}
+        permitidos = {'activo', 'tipo_evento', 'fecha_desde', 'fecha_hasta', 'search', 'creador'}
         desconocidos = set(request.query_params.keys()) - permitidos
         if desconocidos:
             raise ValidationError({campo: ['Este filtro no está disponible para el reporte.'] for campo in sorted(desconocidos)})
@@ -177,6 +199,8 @@ class MovimientoViewSet(viewsets.ReadOnlyModelViewSet):
             for clave in request.query_params
         }
         criterios = {clave: valores if len(valores) > 1 else valores[0] for clave, valores in criterios.items()}
+        if es_admin(request.user) and 'creador' not in criterios:
+            criterios['creador'] = 'admin'
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=request.user.pk)
             pendientes = ReporteMovimiento.objects.filter(
