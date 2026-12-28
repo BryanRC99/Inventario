@@ -31,12 +31,9 @@ def custodias_visibles(user, queryset):
     return queryset.filter(q).distinct()
 
 
-def custodias_de_sistemas(queryset):
-    """Custodias creadas por Sistemas, ligadas a activos suyos o históricas sin autor."""
+def custodias_creadas_por_administradores(queryset):
+    """Custodias creadas por cuentas de Sistemas; excluye custodias relacionadas de otros autores."""
     return queryset.filter(
         Q(creado_por__rol='admin')
         | Q(creado_por__is_superuser=True)
-        | Q(activo__creado_por__rol='admin')
-        | Q(activo__creado_por__is_superuser=True)
-        | Q(creado_por__isnull=True)
     ).distinct()

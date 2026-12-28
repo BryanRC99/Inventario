@@ -43,7 +43,7 @@ class CustodiaViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']
 
     def get_queryset(self):
-        from .scoping import custodias_de_sistemas, custodias_visibles
+        from .scoping import custodias_creadas_por_administradores, custodias_visibles
 
         base = Custodia.objects.select_related(
             'activo', 'activo__categoria', 'activo__ubicacion', 'persona', 'area'
@@ -53,7 +53,7 @@ class CustodiaViewSet(viewsets.ModelViewSet):
         if (user.is_superuser or user.rol == 'admin') and self.action == 'list':
             creador = self.request.query_params.get('creador', 'admin')
             if creador != 'todos':
-                queryset = custodias_de_sistemas(queryset)
+                queryset = custodias_creadas_por_administradores(queryset)
         return queryset
 
     def perform_create(self, serializer):
