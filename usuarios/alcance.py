@@ -76,7 +76,7 @@ def resolver_empresa_para_crear(user, elegida):
 
 
 def validar_acceso(user, activo=None, persona=None):
-    """Valida que activo y persona sean visibles y pertenezcan a la misma empresa."""
+    """Valida que el usuario tenga acceso al activo y a la persona seleccionados."""
     from inventario.models import Activo
     from inventario.scoping import activos_visibles
     from personas.models import Persona
@@ -87,7 +87,5 @@ def validar_acceso(user, activo=None, persona=None):
         errores['activo'] = 'No tienes acceso a este activo.'
     if persona and not personas_visibles(user, Persona.objects.all()).filter(pk=persona.pk).exists():
         errores['persona'] = 'No tienes acceso a esta persona.'
-    if activo and persona and activo.empresa_id != persona.empresa_id:
-        errores['persona'] = 'La persona y el activo pertenecen a empresas distintas.'
     if errores:
         raise serializers.ValidationError(errores)

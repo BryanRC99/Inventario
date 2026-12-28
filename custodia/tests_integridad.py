@@ -51,6 +51,26 @@ class IntegridadCustodiasTests(APITestCase):
         custodia = next(item for item in respuesta.json() if item['id'] == creada.json()['id'])
         self.assertEqual(custodia['activo_ubicacion'], str(self.ub.id))
 
+    def test_permite_asignar_activo_a_persona_de_otra_empresa(self):
+        otra_empresa = Empresa.objects.create(nombre='Empresa distinta')
+        activo = Activo.objects.create(
+            codigo_interno='LAP-003',
+            categoria=self.cat,
+            nombre='Laptop de otra empresa',
+            ubicacion=self.ub,
+            empresa=otra_empresa,
+        )
+        persona = Persona.objects.create(
+            nombres='Eva', apellidos='Ríos', documento='3', empresa=self.e1,
+        )
+
+        response = self.crear(activo=str(activo.pk), persona=str(persona.pk))
+
+        self.assertEqual(response.status_code, 201, response.content)
+        custodia = Custodia.objects.get(pk=response.data['id'])
+        self.assertEqual(custodia.activo.empresa_id, otra_empresa.pk)
+        self.assertEqual(custodia.persona.empresa_id, self.e1.pk)
+
     # ------------------------------------------------------------------ inmutables
     def test_no_se_puede_cambiar_activo_persona_o_area_de_una_custodia(self):
         c = self.crear().json()

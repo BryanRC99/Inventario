@@ -143,7 +143,6 @@ export function CustodiaDetailDialog({ open, onOpenChange, custodia, onActaCread
           activoCodigo={custodia.activo_codigo}
           personaId={custodia.persona}
           personaNombre={custodia.persona_nombre!}
-          personaEmpresaId={custodia.activo_empresa}
           custodiaId={custodia.id}
           onSubmit={async (payload: ActaEntregaInput) => {
             await crearActa(payload)

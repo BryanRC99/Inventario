@@ -35,7 +35,6 @@ interface ActaDialogProps {
   activoCodigo: string
   personaId: string
   personaNombre: string
-  personaEmpresaId?: string | null
   custodiaId: string | null
   custodias?: Custodia[]
   tipoSugerido?: TipoActa
@@ -53,7 +52,6 @@ export function ActaDialog({
   activoCodigo,
   personaId,
   personaNombre,
-  personaEmpresaId,
   custodiaId,
   custodias = [],
   tipoSugerido = 'entrega',
@@ -100,7 +98,6 @@ export function ActaDialog({
         const pagina = await listarActivosPagina(
           {
             search: busquedaActivo.trim() || undefined,
-            empresa: personaEmpresaId ? [personaEmpresaId] : undefined,
           },
           paginaActivos,
         )
@@ -119,7 +116,7 @@ export function ActaDialog({
       vigente = false
       window.clearTimeout(timer)
     }
-  }, [open, tipo, busquedaActivo, paginaActivos, personaEmpresaId])
+  }, [open, tipo, busquedaActivo, paginaActivos])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -208,10 +205,9 @@ export function ActaDialog({
                       <p className="p-3 text-sm text-muted-foreground">{buscandoActivos ? 'Buscando activos...' : 'No se encontraron activos.'}</p>
                     ) : activosEncontrados.map((activo) => {
                       const yaAgregado = activo.id === activoId || activosExtra.some((item) => item.id === activo.id)
-                      const empresaIncorrecta = personaEmpresaId !== undefined && activo.empresa !== personaEmpresaId
                       const custodiaActiva = custodias.find((c) => c.activo === activo.id && c.activa)
                       const yaAsignadoPersona = custodias.some((c) => c.activo === activo.id && c.activa && c.persona === personaId)
-                      const bloqueado = yaAgregado || activosExtra.length >= 49 || activo.estado !== 'activo' || yaAsignadoPersona || Boolean(custodiaActiva && activo.categoria_requiere_custodio_unico) || empresaIncorrecta
+                      const bloqueado = yaAgregado || activosExtra.length >= 49 || activo.estado !== 'activo' || yaAsignadoPersona || Boolean(custodiaActiva && activo.categoria_requiere_custodio_unico)
                       return (
                         <button
                           key={activo.id}
@@ -225,7 +221,6 @@ export function ActaDialog({
                           {activo.estado !== 'activo' && <span className="text-xs text-destructive">El activo no está disponible para entrega.</span>}
                           {custodiaActiva && activo.categoria_requiere_custodio_unico && <span className="text-xs text-amber-700">Ya tiene una custodia activa.</span>}
                           {yaAsignadoPersona && <span className="text-xs text-amber-700">Ya está asignado a esta persona.</span>}
-                          {empresaIncorrecta && <span className="text-xs text-destructive">Pertenece a una empresa distinta.</span>}
                           {yaAgregado && <span className="text-xs text-muted-foreground">Ya está incluido en el acta.</span>}
                         </button>
                       )
@@ -237,7 +232,7 @@ export function ActaDialog({
                     )}
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">Los activos deben estar disponibles y pertenecer a la misma empresa que la persona.</p>
+                <p className="text-xs text-muted-foreground">Los activos deben estar disponibles para entrega.</p>
                 <p className="text-xs text-muted-foreground">{activosExtra.length + 1} de 50 activos incluidos como máximo.</p>
               </div>
             )}

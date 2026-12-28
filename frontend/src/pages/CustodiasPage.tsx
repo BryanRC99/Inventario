@@ -359,7 +359,6 @@ export default function CustodiasPage() {
           activoCodigo={custodiaParaActa.activo_codigo}
           personaId={custodiaParaActa.persona!}
           personaNombre={custodiaParaActa.persona_nombre!}
-          personaEmpresaId={personas.find((p) => p.id === custodiaParaActa.persona)?.empresa ?? null}
           custodiaId={custodiaParaActa.id}
           custodias={custodias}
           onSubmit={async (payload) => {

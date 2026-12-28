@@ -88,16 +88,17 @@ class EntregaMultipleTests(TestCase):
         generar_pdf.assert_called_once_with(acta)
 
     @mock.patch('actas.serializers.generar_pdf_acta')
-    def test_rechaza_empresa_distinta_sin_crear_acta_ni_custodia_parcial(self, generar_pdf):
-        custodias_antes = Custodia.objects.count()
+    def test_permite_acta_con_activos_de_empresas_distintas(self, generar_pdf):
+        self.usuario.empresas_adicionales.add(self.otra_empresa)
         response = self.client.post('/api/actas/actas/', self.payload([self.principal, self.ajeno]), format='json')
 
-        self.assertEqual(response.status_code, 400)
-        self.assertIn('persona', response.data)
-        self.assertEqual(ActaEntrega.objects.count(), 0)
-        self.assertEqual(ActaEntregaActivo.objects.count(), 0)
-        self.assertEqual(Custodia.objects.count(), custodias_antes)
-        generar_pdf.assert_not_called()
+        self.assertEqual(response.status_code, 201, response.data)
+        acta = ActaEntrega.objects.get(pk=response.data['id'])
+        self.assertEqual(ActaEntregaActivo.objects.filter(acta=acta).count(), 2)
+        self.assertTrue(
+            Custodia.objects.filter(activo=self.ajeno, persona=self.persona, fecha_fin__isnull=True).exists()
+        )
+        generar_pdf.assert_called_once_with(acta)
 
     @mock.patch('actas.serializers.generar_pdf_acta')
     def test_rechaza_activos_repetidos(self, generar_pdf):

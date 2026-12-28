@@ -227,8 +227,6 @@ class ActaEntregaSerializer(serializers.ModelSerializer):
             activos = [por_id[activo.pk] for activo in activos]
             if any(activo.estado != Activo.Estado.ACTIVO for activo in activos):
                 raise serializers.ValidationError({'activos': ['Un activo dejó de estar disponible para entrega. Actualiza la lista e inténtalo de nuevo.']})
-            if any(activo.empresa_id != persona.empresa_id for activo in activos):
-                raise serializers.ValidationError({'persona': ['La persona y todos los activos deben pertenecer a la misma empresa.']})
             custodia_principal = validated_data.get('custodia')
             if not custodia_principal:
                 raise serializers.ValidationError({'custodia': ['La custodia principal es necesaria para agrupar la entrega.']})
